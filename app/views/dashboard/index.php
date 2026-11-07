@@ -1,0 +1,342 @@
+<?php
+// app/views/dashboard/index.php — Role-specific CRM dashboard view
+$hasData = ($stats['total_clients'] > 0 || $stats['active_projects'] > 0 || $stats['completed_projects'] > 0);
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — Syncora</title>
+    <!-- Typography & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Syncora Styles -->
+    <link rel="stylesheet" href="<?= Auth::base('assets/css/dashboard.css') ?>">
+</head>
+<body>
+
+<div class="app-layout">
+    <!-- 1. Left Sidebar -->
+    <?php require __DIR__ . '/../layouts/sidebar.php'; ?>
+
+    <!-- 2. Main Content -->
+    <div class="app-main">
+        <?php require __DIR__ . '/../layouts/topbar.php'; ?>
+
+        <main class="content-area">
+            <!-- Welcome Header -->
+            <div class="welcome-banner">
+                <div>
+                    <h1 class="welcome-title">Welcome back, <?= htmlspecialchars($userName) ?>!</h1>
+                    <p class="welcome-desc">Here is your project overview, workload progress, and financial health.</p>
+                </div>
+                <?php if (!$hasData && $role === 'freelancer'): ?>
+                <div class="welcome-actions">
+                    <a href="<?= Auth::base('dashboard/seed-demo') ?>" class="btn-action-primary" style="background:#263445;">
+                        <i class="bi bi-magic"></i>
+                        <span>Load Demo Data</span>
+                    </a>
+                </div>
+                <?php endif; ?>
+            </div>
+
+            <!-- Stats Metrics Row -->
+            <div class="stats-grid">
+                <!-- Clients -->
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <span class="stat-title"><?= $role === 'client' ? 'Account Profile' : 'Total Clients' ?></span>
+                        <div class="stat-icon accent-yellow"><i class="bi bi-people-fill"></i></div>
+                    </div>
+                    <div class="stat-value"><?= number_format($stats['total_clients']) ?></div>
+                    <div class="stat-meta"><i class="bi bi-check-circle-fill" style="color:var(--color-success)"></i> Active directory</div>
+                </div>
+
+                <!-- Active Projects -->
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <span class="stat-title">Active Projects</span>
+                        <div class="stat-icon accent-blue"><i class="bi bi-folder2-open"></i></div>
+                    </div>
+                    <div class="stat-value"><?= number_format($stats['active_projects']) ?></div>
+                    <div class="stat-meta"><i class="bi bi-clock-history"></i> In progress / planning</div>
+                </div>
+
+                <!-- Pending Tasks -->
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <span class="stat-title">Pending Tasks</span>
+                        <div class="stat-icon accent-peach"><i class="bi bi-check2-square"></i></div>
+                    </div>
+                    <div class="stat-value"><?= number_format($stats['pending_tasks']) ?></div>
+                    <div class="stat-meta">
+                        <?php if ($stats['overdue_tasks'] > 0): ?>
+                            <span style="color:var(--color-danger); font-weight:600;">
+                                <i class="bi bi-exclamation-triangle-fill"></i> <?= $stats['overdue_tasks'] ?> Overdue
+                            </span>
+                        <?php else: ?>
+                            <span style="color:var(--color-success);"><i class="bi bi-check2"></i> On track</span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <!-- Total Revenue -->
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <span class="stat-title"><?= $role === 'client' ? 'Total Paid' : 'Total Revenue' ?></span>
+                        <div class="stat-icon accent-cream"><i class="bi bi-wallet2"></i></div>
+                    </div>
+                    <div class="stat-value">$<?= number_format($stats['total_revenue'], 2) ?></div>
+                    <div class="stat-meta"><i class="bi bi-arrow-up-right" style="color:var(--color-success)"></i> Settled payments</div>
+                </div>
+
+                <!-- Outstanding Invoices -->
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <span class="stat-title">Outstanding</span>
+                        <div class="stat-icon accent-yellow"><i class="bi bi-receipt"></i></div>
+                    </div>
+                    <div class="stat-value">$<?= number_format($stats['outstanding_invoices'], 2) ?></div>
+                    <div class="stat-meta"><i class="bi bi-hourglass-split"></i> Awaiting payment</div>
+                </div>
+
+                <!-- ScopeGuard -->
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <span class="stat-title">ScopeGuard</span>
+                        <div class="stat-icon accent-green"><i class="bi bi-shield-check"></i></div>
+                    </div>
+                    <div class="stat-value"><?= number_format($stats['pending_scope_requests']) ?></div>
+                    <div class="stat-meta"><i class="bi bi-bell"></i> Pending change requests</div>
+                </div>
+            </div>
+
+            <!-- Visual Charts -->
+            <div class="charts-grid">
+                <!-- Project Status Distribution -->
+                <div class="card-box">
+                    <div class="card-box-header">
+                        <div>
+                            <h3 class="card-box-title">Project Status Overview</h3>
+                            <span class="card-box-subtitle">Distribution across active workflow stages</span>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="projectStatusChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Monthly Revenue Chart -->
+                <div class="card-box">
+                    <div class="card-box-header">
+                        <div>
+                            <h3 class="card-box-title">Revenue Trajectory</h3>
+                            <span class="card-box-subtitle">Monthly payments collected (past 6 months)</span>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Split Section: Recent Projects & Upcoming Tasks -->
+            <div class="dashboard-columns">
+                <!-- Recent Projects -->
+                <div class="card-box">
+                    <div class="card-box-header">
+                        <div>
+                            <h3 class="card-box-title">Recent Projects</h3>
+                            <span class="card-box-subtitle">Active project pipeline and deliverable progress</span>
+                        </div>
+                        <a href="<?= Auth::base('projects') ?>" class="nav-item-link" style="padding:0; font-size:0.82rem;">
+                            View all &rarr;
+                        </a>
+                    </div>
+
+                    <?php if (empty($recentProjects)): ?>
+                        <div class="empty-state">
+                            <i class="bi bi-folder-plus"></i>
+                            <div class="empty-state-title">No projects recorded yet</div>
+                            <p class="empty-state-desc">Create your first project or load demo data to track progress.</p>
+                            <?php if ($role !== 'client'): ?>
+                            <a href="<?= Auth::base('projects/create') ?>" class="btn-action-primary">Create Project</a>
+                            <?php endif; ?>
+                        </div>
+                    <?php else: ?>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Project</th>
+                                        <th>Client</th>
+                                        <th>Budget</th>
+                                        <th>Progress</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($recentProjects as $proj): ?>
+                                    <tr>
+                                        <td>
+                                            <strong><?= htmlspecialchars($proj['title']) ?></strong>
+                                            <div style="font-size:0.75rem; color:var(--color-muted);">
+                                                Due: <?= $proj['deadline'] ? date('M j, Y', strtotime($proj['deadline'])) : 'Open' ?>
+                                            </div>
+                                        </td>
+                                        <td><?= htmlspecialchars($proj['client_name']) ?></td>
+                                        <td>$<?= number_format((float)$proj['budget'], 2) ?></td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="progress-track">
+                                                    <div class="progress-fill <?= $proj['progress'] >= 100 ? 'done' : '' ?>"
+                                                         style="width: <?= min(100, max(0, (float)$proj['progress'])) ?>%;"></div>
+                                                </div>
+                                                <span style="font-size:0.75rem; color:var(--color-muted);">
+                                                    <?= (int)$proj['progress'] ?>%
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="badge-status badge-<?= htmlspecialchars($proj['status']) ?>">
+                                                <?= str_replace('_', ' ', htmlspecialchars($proj['status'])) ?>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </div>
+
+                <!-- Priority Tasks -->
+                <div class="card-box">
+                    <div class="card-box-header">
+                        <div>
+                            <h3 class="card-box-title">Priority Tasks</h3>
+                            <span class="card-box-subtitle">Immediate deliverables and action items</span>
+                        </div>
+                        <a href="<?= Auth::base('tasks') ?>" class="nav-item-link" style="padding:0; font-size:0.82rem;">
+                            View all &rarr;
+                        </a>
+                    </div>
+
+                    <?php if (empty($recentTasks)): ?>
+                        <div class="empty-state">
+                            <i class="bi bi-check2-all"></i>
+                            <div class="empty-state-title">No pending tasks</div>
+                            <p class="empty-state-desc">You are all caught up on all project action items.</p>
+                        </div>
+                    <?php else: ?>
+                        <div class="task-list">
+                            <?php foreach ($recentTasks as $task): ?>
+                            <div class="task-item">
+                                <div class="task-info">
+                                    <div class="task-title"><?= htmlspecialchars($task['title']) ?></div>
+                                    <div class="task-meta">
+                                        <?= htmlspecialchars($task['project_title']) ?> &bull;
+                                        Due: <?= $task['due_date'] ? date('M j', strtotime($task['due_date'])) : 'No date' ?>
+                                    </div>
+                                </div>
+                                <div>
+                                    <span class="badge-priority priority-<?= htmlspecialchars($task['priority']) ?>">
+                                        <?= htmlspecialchars($task['priority']) ?>
+                                    </span>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Mobile Sidebar Toggle
+function toggleSidebar() {
+    document.getElementById('appSidebar').classList.toggle('open');
+}
+
+// 1. Project Status Chart (Doughnut)
+const statusData = <?= json_encode($statusChart) ?>;
+const statusCanvas = document.getElementById('projectStatusChart');
+if (statusCanvas) {
+    const totalStatusCount = Object.values(statusData).reduce((a, b) => a + b, 0);
+    new Chart(statusCanvas, {
+        type: 'doughnut',
+        data: {
+            labels: ['Planning', 'In Progress', 'Review', 'Completed'],
+            datasets: [{
+                data: [
+                    statusData.planning || 0,
+                    statusData.in_progress || 0,
+                    statusData.review || 0,
+                    statusData.completed || 0
+                ],
+                backgroundColor: ['#FFF2B2', '#ABC6E7', '#FFE0BA', '#47B881'],
+                borderWidth: 2,
+                borderColor: '#FFFFFF'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Inter', size: 12 } } }
+            },
+            cutout: '68%'
+        }
+    });
+}
+
+// 2. Revenue Chart (Bar)
+const revenueData = <?= json_encode($revenueChart) ?>;
+const revenueCanvas = document.getElementById('revenueChart');
+if (revenueCanvas) {
+    new Chart(revenueCanvas, {
+        type: 'bar',
+        data: {
+            labels: revenueData.labels,
+            datasets: [{
+                label: 'Revenue ($)',
+                data: revenueData.values,
+                backgroundColor: '#7FABD6',
+                borderRadius: 6,
+                maxBarThickness: 32
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: { color: '#F1F5F9' },
+                    ticks: {
+                        callback: val => '$' + val,
+                        font: { family: 'Inter', size: 11 }
+                    }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { font: { family: 'Inter', size: 11 } }
+                }
+            }
+        }
+    });
+}
+</script>
+
+</body>
+</html>
+

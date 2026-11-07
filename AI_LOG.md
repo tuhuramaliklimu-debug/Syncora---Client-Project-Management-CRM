@@ -16,3 +16,43 @@ phase 1 : Authentication
 - Created `syncora` database schema in `database/syncora.sql`.
 - Defined tables for `users`, `clients`, `customers`, `projects`, and `tasks`, along with extended CRM tables (`leads`, `milestones`, `scope_requests`, `scope_request_history`, `invoices`, `invoice_items`, `payments`, `project_files`, `activity_logs`, `form_templates`, `form_submissions`).
 - Documented entity relationships in `database/er-diagram.md`.
+
+---
+
+## Phase 2: Dashboard & Analytics (2026-11-07)
+
+### Created Components
+- `app/models/Dashboard.php`:
+  - Implemented OOP data access layer for real-time dashboard analytics.
+  - Role-specific metric queries (`getFreelancerStats()`, `getAdminStats()`, `getClientStats()`).
+  - PDO prepared statement aggregations for clients, active/completed projects, pending/overdue tasks, invoiced revenue, outstanding balances, and ScopeGuard change requests.
+  - Project status distribution grouping for Chart.js doughnut visualization.
+  - Past 6-month monthly payment calculations for Chart.js bar chart.
+  - Safe zero-state handling and `seedDemoData()` helper for testing and demonstration.
+- `app/controllers/DashboardController.php`:
+  - Session verification (`Auth::check()`, redirect to `/login` for unauthenticated access).
+  - Role-based data binding and view coordination.
+  - Route action for optional one-click demo data population (`/dashboard/seed-demo`).
+- `app/views/layouts/sidebar.php`:
+  - Modern, responsive desktop & mobile navigation sidebar matching Syncora design specifications.
+  - Syncora branding, navigation links (Dashboard, Clients, Leads, Projects, Tasks, Milestones, ScopeGuard, Invoices, Files, Reports), and user snippet with quick logout.
+- `app/views/layouts/topbar.php`:
+  - Sticky top header with mobile sidebar toggle, search bar, role pill indicator, and primary action shortcuts.
+- `app/views/dashboard/index.php`:
+  - Responsive pastel metric cards with distinct accent colors:
+    - Total Clients (`#FFF2B2` Soft Yellow)
+    - Active Projects (`#ABC6E7` Soft Blue)
+    - Pending Tasks (`#FFE0BA` Peach)
+    - Total Revenue (`#FFF7D6` Cream)
+    - Outstanding Invoices (`#FFF2B2` Soft Yellow)
+    - ScopeGuard Pending Requests (`#EAF8F1` Green)
+  - Interactive Chart.js visualizations (Donut chart for Project Statuses, Bar chart for Monthly Revenue).
+  - Recent Projects pipeline table with progress tracks and status badges.
+  - Priority deliverables list with due dates and urgency tags.
+- `public/assets/css/dashboard.css`:
+  - Complete design token stylesheet following `DESIGN.md` (Inter font, soft pastel accents, rounded 16px cards, subtle drop shadows, responsive breakpoints).
+- `public/index.php`:
+  - Added routing for `/` and `/dashboard` pointing to `DashboardController::index()`, and `/dashboard/seed-demo`.
+- `app/helpers/Auth.php`:
+  - Extended helper with `Auth::id()` and `Auth::name()` getters.
+  - Ensured `Auth::start()` is invoked within `csrfCheck()` and initialized globally at `public/index.php` to prevent premature session loss during POST authentication requests.

@@ -36,8 +36,21 @@ class Auth {
         return isset($_SESSION['user_id']);
     }
 
+    // Get current user ID
+    public static function id(): ?int {
+        self::start();
+        return isset($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
+    }
+
+    // Get current user name
+    public static function name(): string {
+        self::start();
+        return $_SESSION['user_name'] ?? 'User';
+    }
+
     // Get current role
     public static function role(): string {
+        self::start();
         return $_SESSION['user_role'] ?? '';
     }
 
@@ -66,7 +79,11 @@ class Auth {
 
     // Validate CSRF token from POST
     public static function csrfCheck(): void {
-        if (!hash_equals($_SESSION['csrf_token'] ?? '', $_POST['csrf_token'] ?? '')) {
+        self::start();
+        $sessionToken = $_SESSION['csrf_token'] ?? '';
+        $postToken    = $_POST['csrf_token'] ?? '';
+
+        if (empty($sessionToken) || empty($postToken) || !hash_equals($sessionToken, $postToken)) {
             http_response_code(403);
             die('Invalid CSRF token.');
         }
