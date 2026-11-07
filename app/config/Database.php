@@ -9,12 +9,13 @@ class Database {
     public static function connect(): PDO {
         if (self::$conn === null) {
             $host   = 'localhost';
+            $port   = 4306;
             $dbname = 'syncora';
             $user   = 'root';
             $pass   = '';
 
             self::$conn = new PDO(
-                "mysql:host=$host;dbname=$dbname;charset=utf8mb4",
+                "mysql:host=$host;port=$port;dbname=$dbname;charset=utf8mb4",
                 $user,
                 $pass,
                 [

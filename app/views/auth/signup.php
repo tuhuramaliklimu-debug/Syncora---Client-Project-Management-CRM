@@ -3,7 +3,9 @@
 
 require_once __DIR__ . '/../../helpers/Auth.php';
 Auth::start();
-$token = Auth::csrfToken();
+$token   = Auth::csrfToken();
+$action  = Auth::base('signup');
+$loginUrl = Auth::base('login');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -13,7 +15,7 @@ $token = Auth::csrfToken();
     <title>Sign Up — Syncora</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/assets/css/auth.css">
+    <link rel="stylesheet" href="<?= Auth::base('assets/css/auth.css') ?>">
 </head>
 <body>
 
@@ -26,7 +28,7 @@ $token = Auth::csrfToken();
         <div class="alert alert-danger"><?= htmlspecialchars($error) ?></div>
     <?php endif; ?>
 
-    <form method="POST" action="/signup">
+    <form method="POST" action="<?= $action ?>">
         <input type="hidden" name="csrf_token" value="<?= $token ?>">
 
         <div class="mb-3">
@@ -64,7 +66,7 @@ $token = Auth::csrfToken();
         <button type="submit" class="btn-primary">Create Account</button>
     </form>
 
-    <p class="auth-link">Already have an account? <a href="/login">Log in</a></p>
+    <p class="auth-link">Already have an account? <a href="<?= $loginUrl ?>">Log in</a></p>
 
 </div>
 

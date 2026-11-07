@@ -9,6 +9,18 @@ class Auth {
         }
     }
 
+    // Base URL — strips /Syncora/public from SCRIPT_NAME automatically
+    public static function base(string $path = ''): string {
+        $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/'); // e.g. /Syncora/public
+        return $base . '/' . ltrim($path, '/');
+    }
+
+    // Redirect using a relative path
+    public static function redirect(string $path): void {
+        header('Location: ' . self::base($path));
+        exit;
+    }
+
     // Log user in
     public static function login(array $user): void {
         self::start();
@@ -32,8 +44,7 @@ class Auth {
     // Redirect authenticated users away from auth pages
     public static function redirectIfLogged(): void {
         if (self::check()) {
-            header('Location: /dashboard');
-            exit;
+            self::redirect('dashboard');
         }
     }
 
@@ -41,8 +52,7 @@ class Auth {
     public static function logout(): void {
         self::start();
         session_destroy();
-        header('Location: /login');
-        exit;
+        self::redirect('login');
     }
 
     // Generate and store CSRF token
@@ -62,4 +72,3 @@ class Auth {
         }
     }
 }
-

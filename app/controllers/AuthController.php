@@ -48,8 +48,7 @@ class AuthController {
         $user = $this->user->findByEmail($email);
         Auth::login($user);
 
-        header('Location: /dashboard');
-        exit;
+        Auth::redirect('dashboard');
     }
 
     // ── GET /login ─────────────────────────────────────────────────────────
@@ -73,8 +72,7 @@ class AuthController {
         }
 
         Auth::login($user);
-        header('Location: /dashboard');
-        exit;
+        Auth::redirect('dashboard');
     }
 
     // ── GET /logout ────────────────────────────────────────────────────────
