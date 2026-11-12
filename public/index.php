@@ -28,6 +28,9 @@ match (true) {
     $uri === '/login'     && $method === 'POST' => $auth->login(),
     $uri === '/logout'                          => $auth->logout(),
 
+    ($uri === '/auth/google' || $uri === '/login/google') => $auth->googleRedirect(),
+    $uri === '/auth/google/callback'                      => $auth->googleCallback(),
+
     $uri === '/' || $uri === '/dashboard'       => $dashboard->index(),
     $uri === '/dashboard/seed-demo'             => $dashboard->seedDemo(),
 

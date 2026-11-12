@@ -17,12 +17,39 @@ class User {
         return $stmt->fetch();
     }
 
-    // Create a new user record
+    // Find a user by Google ID
+    public function findByGoogleId(string $googleId): array|false {
+        $stmt = $this->db->prepare('SELECT * FROM users WHERE google_id = ? LIMIT 1');
+        $stmt->execute([$googleId]);
+        return $stmt->fetch();
+    }
+
+    // Create a new user record (standard signup)
     public function create(string $name, string $email, string $password, string $role = 'freelancer'): bool {
         $stmt = $this->db->prepare(
             'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)'
         );
         return $stmt->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT), $role]);
     }
-}
 
+    // Create a new user record via Google OAuth
+    public function createWithGoogle(string $name, string $email, string $googleId, ?string $avatar = null, string $role = 'freelancer'): array|false {
+        // Secure random password hash so password-based login cannot be bypassed
+        $randomPass = password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT);
+
+        $stmt = $this->db->prepare(
+            'INSERT INTO users (name, email, google_id, password, avatar, role) VALUES (?, ?, ?, ?, ?, ?)'
+        );
+        $ok = $stmt->execute([$name, $email, $googleId, $randomPass, $avatar, $role]);
+
+        return $ok ? $this->findByEmail($email) : false;
+    }
+
+    // Link Google ID to an existing email account
+    public function linkGoogleAccount(int $userId, string $googleId, ?string $avatar = null): bool {
+        $stmt = $this->db->prepare(
+            'UPDATE users SET google_id = ?, avatar = COALESCE(avatar, ?) WHERE id = ?'
+        );
+        return $stmt->execute([$googleId, $avatar, $userId]);
+    }
+}

@@ -56,3 +56,31 @@ phase 1 : Authentication
 - `app/helpers/Auth.php`:
   - Extended helper with `Auth::id()` and `Auth::name()` getters.
   - Ensured `Auth::start()` is invoked within `csrfCheck()` and initialized globally at `public/index.php` to prevent premature session loss during POST authentication requests.
+
+---
+
+## Phase 3: Google OAuth 2.0 Authentication (2026-11-13)
+
+### Created & Updated Components
+- `app/config/google.php`:
+  - Configuration file for Google OAuth credentials (`client_id` and `client_secret` with environment variable support).
+- `app/helpers/GoogleAuth.php`:
+  - OAuth 2.0 client implementation.
+  - Generates secure authorization URLs with CSRF `state` tokens.
+  - Verifies state on callback to prevent CSRF attacks.
+  - Exchanges authorization codes for access tokens via Google OAuth token endpoint.
+  - Fetches authenticated user profile info (`sub`, `email`, `name`, `picture`).
+- `app/models/User.php`:
+  - Added `findByGoogleId()`, `createWithGoogle()`, and `linkGoogleAccount()`.
+  - Automatic account linking: if a user with the same email already exists, their Google ID is linked seamlessly.
+- `app/controllers/AuthController.php`:
+  - Added `googleRedirect()` and `googleCallback()` actions with error handling.
+- `public/index.php`:
+  - Registered `/auth/google` and `/auth/google/callback` routes.
+- `database/syncora.sql` & database migration:
+  - Added `google_id VARCHAR(100) DEFAULT NULL` column and index to `users` table.
+  - Made `password` column nullable to support pure OAuth users.
+- `app/views/auth/login.php` & `app/views/auth/signup.php`:
+  - Added "Continue with Google" / "Sign up with Google" buttons with Google branding SVG.
+- `public/assets/css/auth.css`:
+  - Added styling for social divider and Google OAuth button matching Syncora design palette.
