@@ -26,6 +26,11 @@ class User {
 
     // Create a new user record (standard signup)
     public function create(string $name, string $email, string $password, string $role = 'freelancer'): bool {
+        $allowed = ['freelancer', 'client', 'customer', 'admin'];
+        if (!in_array($role, $allowed, true)) {
+            $role = 'freelancer';
+        }
+
         $stmt = $this->db->prepare(
             'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)'
         );
@@ -34,6 +39,11 @@ class User {
 
     // Create a new user record via Google OAuth
     public function createWithGoogle(string $name, string $email, string $googleId, ?string $avatar = null, string $role = 'freelancer'): array|false {
+        $allowed = ['freelancer', 'client', 'customer', 'admin'];
+        if (!in_array($role, $allowed, true)) {
+            $role = 'freelancer';
+        }
+
         // Secure random password hash so password-based login cannot be bypassed
         $randomPass = password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT);
 

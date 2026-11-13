@@ -84,3 +84,43 @@ phase 1 : Authentication
   - Added "Continue with Google" / "Sign up with Google" buttons with Google branding SVG.
 - `public/assets/css/auth.css`:
   - Added styling for social divider and Google OAuth button matching Syncora design palette.
+
+---
+
+## Maintenance & Database Recovery (2026-11-14)
+
+### MySQL Connection Refused (Error 2002) Resolution
+- **Root Cause**: 
+  - MySQL in XAMPP had stopped due to corrupted replication master info files (`multi-master.info` and `master.info`) in `C:\xampp\mysql\data\`, causing MariaDB to abort on startup with error `1593: Invalid (empty) username`.
+  - The target port (`4306`) had no active listener, producing `SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it`.
+- **Fix Applied**:
+  - Cleared corrupted replication tracking files (`multi-master.info`, `master.info`, `relay-log.info`, `mysql-relay-bin.*`).
+  - Removed stale `mysql.pid` lock file.
+  - Restarted MariaDB server process on port `4306`.
+  - Updated `app/config/Database.php` with safe environment variable fallbacks and a user-friendly error fallback screen to prevent sensitive stack trace exposures.
+
+---
+
+## Phase 4: Role Identity Selection (User / Client / Customer) (2026-11-14)
+
+### Created & Updated Components
+- `database/syncora.sql` & database migration:
+  - Updated `users.role` ENUM column to `ENUM('admin', 'freelancer', 'client', 'customer')`.
+- `app/views/auth/login.php` & `app/views/auth/signup.php`:
+  - Added an interactive 3-way Role Selector above the authentication forms (🧑‍💻 **User**, 🏢 **Client**, 👤 **Customer**).
+  - Dynamically updates the form titles, role inputs, subtitles, and Google OAuth parameters based on the selected identity.
+- `app/views/auth/select-role.php`:
+  - Dedicated role selection portal gateway (`/portal` or `/select-role`) with descriptive identity cards for Users (Freelancers), Clients, and Customers.
+- `app/controllers/AuthController.php`:
+  - Enhanced `signupForm()`, `signup()`, `loginForm()`, and `login()` with role sanitization and verification.
+  - Verifies that users log into the matching role portal, displaying a clear notice if the account is registered under a different role.
+  - Propagates selected role through `googleRedirect()` and `googleCallback()`.
+- `app/models/User.php`:
+  - Validates role assignments during registration (`freelancer`, `client`, `customer`).
+- `app/models/Dashboard.php` & `app/controllers/DashboardController.php`:
+  - Supported customer role metrics alongside client and freelancer dashboards.
+- `public/assets/css/auth.css`:
+  - Styled segmented `.role-selector` and `.role-tab` buttons matching Syncora design palette with distinct color indicators.
+  - Refined role selector into a modern, minimalist segmented pill control (`.role-toggle-group` and `.role-btn`) with clean monochrome vector SVG icons, smooth transitions, and crisp shadows.
+- `public/index.php`:
+  - Added routing for `/portal` and `/select-role`.

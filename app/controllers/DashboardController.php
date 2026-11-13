@@ -26,9 +26,9 @@ class DashboardController {
 
         // 1. Retrieve role metrics
         $stats = match ($role) {
-            'admin'  => $this->model->getAdminStats(),
-            'client' => $this->model->getClientStats($userId),
-            default  => $this->model->getFreelancerStats($userId),
+            'admin'              => $this->model->getAdminStats(),
+            'client', 'customer' => $this->model->getClientStats($userId),
+            default              => $this->model->getFreelancerStats($userId),
         };
 
         // 2. Retrieve recent records & charts

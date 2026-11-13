@@ -145,7 +145,7 @@ class Dashboard {
         if ($role === 'freelancer') {
             $sql .= "WHERE p.user_id = ? ";
             $params[] = $userId;
-        } elseif ($role === 'client') {
+        } elseif ($role === 'client' || $role === 'customer') {
             $sql .= "WHERE c.client_user_id = ? ";
             $params[] = $userId;
         }
@@ -168,7 +168,7 @@ class Dashboard {
         if ($role === 'freelancer') {
             $sql .= "WHERE p.user_id = ? ";
             $params[] = $userId;
-        } elseif ($role === 'client') {
+        } elseif ($role === 'client' || $role === 'customer') {
             $sql .= "JOIN clients c ON p.client_id = c.id WHERE c.client_user_id = ? ";
             $params[] = $userId;
         }
@@ -191,7 +191,7 @@ class Dashboard {
         if ($role === 'freelancer') {
             $sql .= "WHERE p.user_id = ? ";
             $params[] = $userId;
-        } elseif ($role === 'client') {
+        } elseif ($role === 'client' || $role === 'customer') {
             $sql .= "JOIN clients c ON p.client_id = c.id WHERE c.client_user_id = ? ";
             $params[] = $userId;
         }

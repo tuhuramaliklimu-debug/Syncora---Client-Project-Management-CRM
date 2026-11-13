@@ -1,5 +1,5 @@
 <?php
-// app/controllers/AuthController.php — Handles signup, login, logout, and Google OAuth
+// app/controllers/AuthController.php — Handles signup, login, logout, role selection, and Google OAuth
 
 require_once __DIR__ . '/../models/User.php';
 require_once __DIR__ . '/../helpers/Auth.php';
@@ -12,9 +12,16 @@ class AuthController {
         $this->user = new User();
     }
 
+    // ── GET /portal or /select-role ────────────────────────────────────────
+    public function selectRole(): void {
+        Auth::redirectIfLogged();
+        require __DIR__ . '/../views/auth/select-role.php';
+    }
+
     // ── GET /signup ────────────────────────────────────────────────────────
     public function signupForm(): void {
         Auth::redirectIfLogged();
+        $selectedRole = $this->sanitizeRole($_GET['role'] ?? 'freelancer');
         require __DIR__ . '/../views/auth/signup.php';
     }
 
@@ -22,10 +29,11 @@ class AuthController {
     public function signup(): void {
         Auth::csrfCheck();
 
-        $name     = trim($_POST['name'] ?? '');
-        $email    = trim($_POST['email'] ?? '');
-        $password = $_POST['password'] ?? '';
-        $confirm  = $_POST['confirm_password'] ?? '';
+        $name         = trim($_POST['name'] ?? '');
+        $email        = trim($_POST['email'] ?? '');
+        $password     = $_POST['password'] ?? '';
+        $confirm      = $_POST['confirm_password'] ?? '';
+        $selectedRole = $this->sanitizeRole($_POST['role'] ?? 'freelancer');
 
         // Validate
         if (!$name || !$email || !$password || !$confirm) {
@@ -45,7 +53,7 @@ class AuthController {
             return;
         }
 
-        $this->user->create($name, $email, $password);
+        $this->user->create($name, $email, $password, $selectedRole);
         $user = $this->user->findByEmail($email);
         Auth::login($user);
 
@@ -55,6 +63,7 @@ class AuthController {
     // ── GET /login ─────────────────────────────────────────────────────────
     public function loginForm(): void {
         Auth::redirectIfLogged();
+        $selectedRole = $this->sanitizeRole($_GET['role'] ?? 'freelancer');
         require __DIR__ . '/../views/auth/login.php';
     }
 
@@ -62,12 +71,27 @@ class AuthController {
     public function login(): void {
         Auth::csrfCheck();
 
-        $email    = trim($_POST['email'] ?? '');
-        $password = $_POST['password'] ?? '';
-        $user     = $this->user->findByEmail($email);
+        $email        = trim($_POST['email'] ?? '');
+        $password     = $_POST['password'] ?? '';
+        $selectedRole = $this->sanitizeRole($_POST['role'] ?? 'freelancer');
+        $user         = $this->user->findByEmail($email);
 
         if (!$user || !$user['password'] || !password_verify($password, $user['password'])) {
             $error = 'Invalid email or password.';
+            require __DIR__ . '/../views/auth/login.php';
+            return;
+        }
+
+        // Verify role identity matching (unless admin)
+        if ($user['role'] !== 'admin' && $user['role'] !== $selectedRole) {
+            $roleLabel = match ($user['role']) {
+                'freelancer' => 'User (Freelancer)',
+                'client'     => 'Client',
+                'customer'   => 'Customer',
+                default      => ucfirst($user['role']),
+            };
+            $error = "This account is registered as a $roleLabel. Please switch the role above to log in.";
+            $selectedRole = $user['role'];
             require __DIR__ . '/../views/auth/login.php';
             return;
         }
@@ -79,14 +103,16 @@ class AuthController {
     // ── GET /auth/google ───────────────────────────────────────────────────
     public function googleRedirect(): void {
         Auth::redirectIfLogged();
+        $role = $this->sanitizeRole($_GET['role'] ?? 'freelancer');
 
         if (!GoogleAuth::isConfigured()) {
             $error = 'Google login is not configured yet. Please configure your Client ID and Secret in app/config/google.php.';
+            $selectedRole = $role;
             require __DIR__ . '/../views/auth/login.php';
             return;
         }
 
-        $authUrl = GoogleAuth::getAuthUrl();
+        $authUrl = GoogleAuth::getAuthUrl($role);
         header('Location: ' . $authUrl);
         exit;
     }
@@ -94,6 +120,8 @@ class AuthController {
     // ── GET /auth/google/callback ──────────────────────────────────────────
     public function googleCallback(): void {
         Auth::redirectIfLogged();
+        $selectedRole = $_SESSION['google_oauth_role'] ?? 'freelancer';
+        unset($_SESSION['google_oauth_role']);
 
         if (isset($_GET['error'])) {
             $error = 'Google sign-in was cancelled or declined.';
@@ -141,8 +169,8 @@ class AuthController {
                 $this->user->linkGoogleAccount($user['id'], $googleId, $avatar);
                 $user = $this->user->findByEmail($email);
             } else {
-                // Register new user via Google
-                $user = $this->user->createWithGoogle($name, $email, $googleId, $avatar);
+                // Register new user via Google with selected role
+                $user = $this->user->createWithGoogle($name, $email, $googleId, $avatar, $selectedRole);
             }
         }
 
@@ -160,5 +188,10 @@ class AuthController {
     // ── GET /logout ────────────────────────────────────────────────────────
     public function logout(): void {
         Auth::logout();
+    }
+
+    // ── Helper: validate & sanitize role ───────────────────────────────────
+    private function sanitizeRole(string $role): string {
+        return in_array($role, ['freelancer', 'client', 'customer'], true) ? $role : 'freelancer';
     }
 }

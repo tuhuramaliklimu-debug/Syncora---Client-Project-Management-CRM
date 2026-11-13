@@ -47,6 +47,72 @@ body {
     margin-bottom: 1.75rem;
 }
 
+/* ── Clean Role Segmented Control ── */
+.role-toggle-group {
+    display: flex;
+    width: 100%;
+    background: #F1F5F9;
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid #E2E8F0;
+    margin-bottom: 1.35rem;
+    gap: 3px;
+    box-sizing: border-box;
+}
+
+.role-btn {
+    flex: 1 1 0;           /* equal share, ignore content size */
+    min-width: 0;          /* prevent text from forcing wider */
+    width: 0;              /* base width 0 so flex distributes equally */
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.52rem 0.4rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+    font-family: inherit;
+    color: #64748B;
+    background: transparent;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    outline: none;
+    text-decoration: none;
+    user-select: none;
+    white-space: nowrap;   /* never wrap text, keep single line */
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.role-btn:hover {
+    color: #1E293B;
+}
+
+.role-btn.active {
+    background: #FFFFFF;
+    color: #1E293B;
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.role-btn svg {
+    width: 15px;
+    height: 15px;
+    stroke-width: 2;
+    stroke: currentColor;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+.role-btn.active svg {
+    color: var(--blue);
+}
+
 /* ── Form controls ────────────────── */
 .form-label {
     font-size: .85rem;

@@ -54,10 +54,14 @@ class GoogleAuth {
     /**
      * Generate Google authorization URL with CSRF state token
      */
-    public static function getAuthUrl(): string {
+    public static function getAuthUrl(?string $role = null): string {
         Auth::start();
         $state = bin2hex(random_bytes(16));
         $_SESSION['google_oauth_state'] = $state;
+
+        if ($role && in_array($role, ['freelancer', 'client', 'customer'], true)) {
+            $_SESSION['google_oauth_role'] = $role;
+        }
 
         $params = [
             'client_id'     => self::getClientId(),

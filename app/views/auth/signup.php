@@ -1,11 +1,19 @@
 <?php
-// app/views/auth/signup.php — Signup form
+// app/views/auth/signup.php — Signup form with Clean Role selection
 
 require_once __DIR__ . '/../../helpers/Auth.php';
 Auth::start();
-$token   = Auth::csrfToken();
-$action  = Auth::base('signup');
-$loginUrl = Auth::base('login');
+$token        = Auth::csrfToken();
+$action       = Auth::base('signup');
+$loginUrl     = Auth::base('login');
+$selectedRole = $selectedRole ?? 'freelancer';
+
+$roleDescriptions = [
+    'freelancer' => 'Create your User workspace',
+    'client'     => 'Create your Client project portal account',
+    'customer'   => 'Create your Customer service account',
+];
+$currentSubtitle = $roleDescriptions[$selectedRole] ?? $roleDescriptions['freelancer'];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -22,7 +30,29 @@ $loginUrl = Auth::base('login');
 <div class="auth-card">
 
     <div class="auth-logo">Syncora</div>
-    <p class="auth-subtitle">Create your free account</p>
+    <p class="auth-subtitle" id="authSubtitle"><?= htmlspecialchars($currentSubtitle) ?></p>
+
+    <!-- Clean Segmented Role Buttons -->
+    <div class="role-toggle-group" id="roleToggleGroup">
+        <button type="button" class="role-btn <?= $selectedRole === 'freelancer' ? 'active' : '' ?>"
+                data-role="freelancer"
+                onclick="selectRole('freelancer')">
+            <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            <span>User</span>
+        </button>
+        <button type="button" class="role-btn <?= $selectedRole === 'client' ? 'active' : '' ?>"
+                data-role="client"
+                onclick="selectRole('client')">
+            <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+            <span>Client</span>
+        </button>
+        <button type="button" class="role-btn <?= $selectedRole === 'customer' ? 'active' : '' ?>"
+                data-role="customer"
+                onclick="selectRole('customer')">
+            <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <span>Customer</span>
+        </button>
+    </div>
 
     <?php if (!empty($error)): ?>
         <div class="alert alert-danger"><?= htmlspecialchars($error) ?></div>
@@ -30,6 +60,7 @@ $loginUrl = Auth::base('login');
 
     <form method="POST" action="<?= $action ?>">
         <input type="hidden" name="csrf_token" value="<?= $token ?>">
+        <input type="hidden" name="role" id="roleInput" value="<?= htmlspecialchars($selectedRole) ?>">
 
         <div class="mb-3">
             <label class="form-label">Full Name</label>
@@ -63,14 +94,14 @@ $loginUrl = Auth::base('login');
             </div>
         </div>
 
-        <button type="submit" class="btn-primary">Create Account</button>
+        <button type="submit" class="btn-primary" id="signupBtn">Create User Account</button>
     </form>
 
     <div class="auth-divider">
         <span>or</span>
     </div>
 
-    <a href="<?= Auth::base('auth/google') ?>" class="btn-google">
+    <a href="<?= Auth::base('auth/google?role=' . urlencode($selectedRole)) ?>" id="googleAuthBtn" class="btn-google">
         <svg viewBox="0 0 24 24" width="20" height="20">
             <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
             <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -80,11 +111,48 @@ $loginUrl = Auth::base('login');
         <span>Sign up with Google</span>
     </a>
 
-    <p class="auth-link">Already have an account? <a href="<?= $loginUrl ?>">Log in</a></p>
+    <p class="auth-link">Already have an account? <a href="<?= $loginUrl ?>" id="loginLink">Log in</a></p>
 
 </div>
 
 <script>
+const roleMeta = {
+    freelancer: {
+        title: 'Create User Account',
+        subtitle: 'Create your User workspace',
+    },
+    client: {
+        title: 'Create Client Account',
+        subtitle: 'Create your Client project portal account',
+    },
+    customer: {
+        title: 'Create Customer Account',
+        subtitle: 'Create your Customer service account',
+    }
+};
+
+const baseGoogleUrl = <?= json_encode(Auth::base('auth/google')) ?>;
+const baseLoginUrl  = <?= json_encode(Auth::base('login')) ?>;
+
+function selectRole(role) {
+    document.querySelectorAll('.role-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-role') === role);
+    });
+
+    document.getElementById('roleInput').value = role;
+
+    const meta = roleMeta[role] || roleMeta.freelancer;
+    document.getElementById('signupBtn').textContent = meta.title;
+    document.getElementById('authSubtitle').textContent = meta.subtitle;
+
+    // Update Google & Login links with selected role
+    document.getElementById('googleAuthBtn').href = baseGoogleUrl + '?role=' + encodeURIComponent(role);
+    document.getElementById('loginLink').href = baseLoginUrl + '?role=' + encodeURIComponent(role);
+}
+
+// Initialise on load
+selectRole(<?= json_encode($selectedRole) ?>);
+
 function togglePass(id, btn) {
     const input = document.getElementById(id);
     input.type = input.type === 'password' ? 'text' : 'password';
@@ -94,4 +162,3 @@ function togglePass(id, btn) {
 
 </body>
 </html>
-

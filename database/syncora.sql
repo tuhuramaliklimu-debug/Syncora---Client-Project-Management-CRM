@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS `users` (
     `email` VARCHAR(150) NOT NULL UNIQUE,
     `google_id` VARCHAR(100) DEFAULT NULL,
     `password` VARCHAR(255) DEFAULT NULL COMMENT 'Hashed via PHP password_hash() (nullable for OAuth logins)',
-    `role` ENUM('admin', 'freelancer', 'client') NOT NULL DEFAULT 'freelancer',
+    `role` ENUM('admin', 'freelancer', 'client', 'customer') NOT NULL DEFAULT 'freelancer',
     `phone` VARCHAR(30) DEFAULT NULL,
     `avatar` VARCHAR(255) DEFAULT NULL,
     `status` ENUM('active', 'inactive', 'suspended') NOT NULL DEFAULT 'active',

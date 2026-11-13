@@ -10,7 +10,7 @@
 // 5. Replace the placeholder values below with your credentials.
 
 return [
-    'client_id'     => getenv('GOOGLE_CLIENT_ID') ?: 'YOUR_GOOGLE_CLIENT_ID',
-    'client_secret' => getenv('GOOGLE_CLIENT_SECRET') ?: 'YOUR_GOOGLE_CLIENT_SECRET',
+    'client_id'     => getenv('GOOGLE_CLIENT_ID') ?: '933873087753-sbegv7103n7cs5fuedk3vlj72c9e486c.apps.googleusercontent.com',
+    'client_secret' => getenv('GOOGLE_CLIENT_SECRET') ?: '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',
 ];
 
