@@ -42,13 +42,22 @@ class DashboardController {
     }
 
     /**
-     * Seed sample records for immediate live testing
+     * Seed sample records for immediate live testing.
+     * Requires POST + valid CSRF token to prevent cross-site request forgery.
      */
     public function seedDemo(): void {
         Auth::start();
         if (!Auth::check()) {
             Auth::redirect('login');
         }
+
+        // Only accept POST — reject any GET/HEAD/etc. attempts
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            exit('Method Not Allowed');
+        }
+
+        Auth::csrfCheck();
 
         $this->model->seedDemoData(Auth::id());
         Auth::redirect('dashboard');

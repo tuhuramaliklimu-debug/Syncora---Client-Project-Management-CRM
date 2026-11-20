@@ -1,0 +1,21 @@
+# Syncora — Git Ignore Rules
+
+# ── Secrets ───────────────────────────────────────────────────────────────────
+.env
+
+# ── Composer / Dependencies ───────────────────────────────────────────────────
+vendor/
+
+# ── File Uploads (user-generated content) ─────────────────────────────────────
+storage/uploads/
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+storage/logs/
+
+# ── OS / Editor Noise ─────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

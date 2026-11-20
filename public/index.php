@@ -1,43 +1,45 @@
 <?php
-// public/index.php — Front controller: routes all requests
+// public/index.php — Syncora front controller
+//
+// Every HTTP request is routed through this file (enforced by public/.htaccess).
+// Responsibilities:
+//   1. Define ROOT and load environment variables from .env
+//   2. Bootstrap shared dependencies (DB, helpers)
+//   3. Resolve the current URI and HTTP method
+//   4. Dispatch to the matching controller action via routes/web.php
+//   5. Render a styled 404 if no route matches
 
+// ── 1. Bootstrap ──────────────────────────────────────────────────────────────
 define('ROOT', dirname(__DIR__));
 
+require ROOT . '/app/config/env.php';       // Load .env  (must come first)
 require ROOT . '/app/config/Database.php';
 require ROOT . '/app/models/User.php';
 require ROOT . '/app/helpers/Auth.php';
 require ROOT . '/app/controllers/AuthController.php';
 require ROOT . '/app/controllers/DashboardController.php';
 
-// Initialize session for all requests
+// Start session once for all requests
 Auth::start();
 
-// Strip the base directory (e.g. /Syncora/public) so routes work as /signup, /login etc.
-$base   = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');   // e.g. /Syncora/public
+// ── 2. Resolve request URI and method ─────────────────────────────────────────
+// Strip the application base (e.g. /Syncora/public) so routes are plain /slug paths
+$base   = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
 $path   = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $uri    = '/' . ltrim(substr($path, strlen($base)), '/');
 $method = $_SERVER['REQUEST_METHOD'];
 
-$auth      = new AuthController();
-$dashboard = new DashboardController();
+// ── 3. Dispatch ───────────────────────────────────────────────────────────────
+// routes/web.php returns an array of [ METHOD, URI, ControllerClass, action ]
+$routes = require ROOT . '/routes/web.php';
 
-match (true) {
-    $uri === '/signup'    && $method === 'GET'  => $auth->signupForm(),
-    $uri === '/signup'    && $method === 'POST' => $auth->signup(),
-    $uri === '/login'     && $method === 'GET'  => $auth->loginForm(),
-    $uri === '/login'     && $method === 'POST' => $auth->login(),
-    $uri === '/logout'                          => $auth->logout(),
+foreach ($routes as [$routeMethod, $routeUri, $controllerClass, $action]) {
+    if ($uri === $routeUri && $method === $routeMethod) {
+        (new $controllerClass())->$action();
+        exit;
+    }
+}
 
-    ($uri === '/portal' || $uri === '/select-role')       => $auth->selectRole(),
-
-    ($uri === '/auth/google' || $uri === '/login/google') => $auth->googleRedirect(),
-    $uri === '/auth/google/callback'                      => $auth->googleCallback(),
-
-    $uri === '/' || $uri === '/dashboard'       => $dashboard->index(),
-    $uri === '/dashboard/seed-demo'             => $dashboard->seedDemo(),
-
-    default => (function () {
-        http_response_code(404);
-        echo '<h2 style="font-family:Inter,sans-serif;padding:2rem">404 — Page not found</h2>';
-    })(),
-};
+// ── 4. No route matched → 404 ─────────────────────────────────────────────────
+http_response_code(404);
+require ROOT . '/app/views/errors/404.php';

@@ -34,10 +34,13 @@ $hasData = ($stats['total_clients'] > 0 || $stats['active_projects'] > 0 || $sta
                 </div>
                 <?php if (!$hasData && $role === 'freelancer'): ?>
                 <div class="welcome-actions">
-                    <a href="<?= Auth::base('dashboard/seed-demo') ?>" class="btn-action-primary" style="background:#263445;">
-                        <i class="bi bi-magic"></i>
-                        <span>Load Demo Data</span>
-                    </a>
+                    <form method="POST" action="<?= Auth::base('dashboard/seed-demo') ?>" style="display:inline; margin:0;">
+                        <input type="hidden" name="csrf_token" value="<?= Auth::csrfToken() ?>">
+                        <button type="submit" class="btn-action-primary" style="background:#263445; border:none; cursor:pointer; font-family:inherit;">
+                            <i class="bi bi-magic"></i>
+                            <span>Load Demo Data</span>
+                        </button>
+                    </form>
                 </div>
                 <?php endif; ?>
             </div>

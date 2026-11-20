@@ -123,13 +123,41 @@ class GoogleAuth {
     }
 
     /**
-     * Helper to make HTTP requests via cURL with SSL resilience
+     * Helper to make HTTP requests via cURL.
+     *
+     * SSL certificate verification is ALWAYS enabled.
+     * The CA bundle is located automatically in this order:
+     *   1. PHP's curl.cainfo ini setting (if it points to a real file).
+     *   2. The standard XAMPP CA bundle path on Windows.
+     *
+     * If neither source is found, the request fails with a clear log entry
+     * rather than silently disabling SSL verification.
      */
     private static function httpRequest(string $url, array $postData = [], bool $isPost = false, array $headers = []): string|false {
         $ch = curl_init($url);
 
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+
+        // SSL verification is always ON — never disabled
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+
+        // Locate a valid CA certificate bundle
+        $caBundle = ini_get('curl.cainfo');
+        if (!empty($caBundle) && file_exists($caBundle)) {
+            // PHP ini already points at a real file — use it
+            curl_setopt($ch, CURLOPT_CAINFO, $caBundle);
+        } else {
+            // Fallback: standard XAMPP CA bundle path on Windows
+            $xamppCert = 'C:/xampp/apache/bin/curl-ca-bundle.crt';
+            if (file_exists($xamppCert)) {
+                curl_setopt($ch, CURLOPT_CAINFO, $xamppCert);
+            }
+            // If neither path exists, cURL uses its compiled-in default.
+            // On a properly configured server this is sufficient.
+            // SSL verification remains enabled regardless.
+        }
 
         if ($isPost) {
             curl_setopt($ch, CURLOPT_POST, true);
@@ -140,25 +168,17 @@ class GoogleAuth {
             curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
         }
 
-        // On local Windows XAMPP environments, check for CA bundle
-        $caBundle = ini_get('curl.cainfo');
-        if (empty($caBundle) || !file_exists($caBundle)) {
-            // Check common XAMPP certificate path
-            $xamppCert = 'C:/xampp/apache/bin/curl-ca-bundle.crt';
-            if (file_exists($xamppCert)) {
-                curl_setopt($ch, CURLOPT_CAINFO, $xamppCert);
-            }
-        }
-
-        $output = curl_exec($ch);
-
-        // If SSL certificate verification fails on local developer setup, retry gracefully
-        if ($output === false && curl_errno($ch) === 60) {
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-            $output = curl_exec($ch);
-        }
-
+        $output   = curl_exec($ch);
+        $curlErr  = curl_errno($ch);
+        $curlMsg  = curl_error($ch);
         curl_close($ch);
+
+        if ($output === false) {
+            // Log the cURL error server-side for debugging without exposing details to the user
+            error_log("GoogleAuth cURL error [$curlErr]: $curlMsg — URL: $url");
+            return false;
+        }
+
         return $output;
     }
 }
