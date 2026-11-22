@@ -1,0 +1,574 @@
+/* public/assets/css/clients.css — Syncora Clients Module Styling */
+
+/* ── Client Header & Action Bar ──────────────────────────── */
+.module-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.75rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.module-title-group h1 {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-bottom: 0.25rem;
+    letter-spacing: -0.3px;
+}
+
+.module-title-group p {
+    font-size: 0.88rem;
+    color: var(--color-muted);
+}
+
+.module-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+/* ── Filter & Search Toolbar ─────────────────────────────── */
+.toolbar-card {
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    box-shadow: var(--shadow-card);
+}
+
+.filter-tabs {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: #F1F5F9;
+    padding: 4px;
+    border-radius: var(--radius-md);
+}
+
+.filter-tab {
+    padding: 0.42rem 0.85rem;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--color-muted);
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.filter-tab:hover {
+    color: var(--color-text);
+}
+
+.filter-tab.active {
+    background: #FFFFFF;
+    color: var(--color-text);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.filter-tab .tab-badge {
+    padding: 1px 6px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    border-radius: 10px;
+    background: #E2E8F0;
+    color: #475569;
+}
+
+.filter-tab.active .tab-badge {
+    background: var(--color-yellow);
+    color: #7D6B12;
+}
+
+.search-box-form {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1;
+    max-width: 360px;
+    margin-left: auto;
+}
+
+.search-input-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.search-input-wrapper i {
+    position: absolute;
+    left: 0.85rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--color-muted);
+    font-size: 0.9rem;
+}
+
+.search-input-wrapper input {
+    width: 100%;
+    padding: 0.55rem 0.85rem 0.55rem 2.25rem;
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-md);
+    font-size: 0.85rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s;
+    background: #FAFCFE;
+}
+
+.search-input-wrapper input:focus {
+    border-color: var(--color-primary);
+    background: #FFFFFF;
+}
+
+/* ── Client Avatar Circle ────────────────────────────────── */
+.client-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+    letter-spacing: -0.5px;
+}
+
+.avatar-pastel-1 { background: #FFF2B2; color: #8A720C; }
+.avatar-pastel-2 { background: #ABC6E7; color: #1E4E79; }
+.avatar-pastel-3 { background: #FFE0BA; color: #9A5005; }
+.avatar-pastel-4 { background: #EAF8F1; color: #237A4B; }
+.avatar-pastel-5 { background: #FCE7F3; color: #9D174D; }
+
+.client-name-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.client-name-link {
+    font-weight: 600;
+    color: var(--color-text);
+    text-decoration: none;
+    font-size: 0.92rem;
+    transition: color 0.15s;
+}
+
+.client-name-link:hover {
+    color: var(--color-primary);
+}
+
+.client-company-sub {
+    font-size: 0.78rem;
+    color: var(--color-muted);
+    margin-top: 2px;
+}
+
+/* ── Status Badges ───────────────────────────────────────── */
+.badge-client-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.75rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    border-radius: 20px;
+    text-transform: capitalize;
+}
+
+.badge-client-active {
+    background: #EAF8F1;
+    color: #278854;
+}
+
+.badge-client-inactive {
+    background: #F1F5F9;
+    color: #64748B;
+}
+
+.badge-client-archived {
+    background: #FFF4E5;
+    color: #B45309;
+}
+
+/* ── Action Buttons ──────────────────────────────────────── */
+.action-btn-group {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.btn-icon-sm {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-border);
+    background: #FFFFFF;
+    color: var(--color-muted);
+    text-decoration: none;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-icon-sm:hover {
+    background: #F8FAFC;
+    color: var(--color-text);
+    border-color: #CBD5E1;
+}
+
+.btn-icon-sm.btn-delete:hover {
+    background: var(--color-danger-bg);
+    color: var(--color-danger);
+    border-color: #FCA5A5;
+}
+
+/* ── Flash Alert Messages ────────────────────────────────── */
+.flash-alert {
+    padding: 0.85rem 1.15rem;
+    border-radius: var(--radius-md);
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.88rem;
+    font-weight: 500;
+    animation: fadeIn 0.3s ease;
+}
+
+.flash-alert-success {
+    background: #EAF8F1;
+    color: #1E6B42;
+    border: 1px solid #C4EDD8;
+}
+
+.flash-alert-error {
+    background: var(--color-danger-bg);
+    color: #991B1B;
+    border: 1px solid #FECACA;
+}
+
+.flash-alert-close {
+    background: transparent;
+    border: none;
+    font-size: 1rem;
+    cursor: pointer;
+    color: inherit;
+    opacity: 0.6;
+    transition: opacity 0.15s;
+}
+
+.flash-alert-close:hover {
+    opacity: 1;
+}
+
+/* ── Client Form Styling (Create & Edit) ─────────────────── */
+.form-card {
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    margin-bottom: 2rem;
+}
+
+.form-card-header {
+    padding: 1.25rem 1.75rem;
+    border-bottom: 1px solid var(--color-border);
+    background: #FCFDFE;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.form-card-header h2 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.form-card-body {
+    padding: 1.75rem;
+}
+
+.form-section-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--color-muted);
+    margin: 1.5rem 0 1rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px dashed var(--color-border);
+}
+
+.form-section-title:first-child {
+    margin-top: 0;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.form-row-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 1rem;
+}
+
+.form-label {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--color-text);
+    margin-bottom: 0.35rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.required-star {
+    color: var(--color-danger);
+    font-size: 0.88rem;
+}
+
+.form-input, .form-select, .form-textarea {
+    width: 100%;
+    padding: 0.65rem 0.85rem;
+    font-size: 0.88rem;
+    font-family: inherit;
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: #FFFFFF;
+    color: var(--color-text);
+    transition: all 0.2s ease;
+    outline: none;
+}
+
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(127, 171, 214, 0.2);
+}
+
+.form-input.is-invalid, .form-select.is-invalid {
+    border-color: var(--color-danger);
+    background: #FFFDFD;
+}
+
+.invalid-feedback {
+    font-size: 0.78rem;
+    color: var(--color-danger);
+    margin-top: 0.3rem;
+}
+
+.form-help {
+    font-size: 0.76rem;
+    color: var(--color-muted);
+    margin-top: 0.3rem;
+}
+
+.form-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-border);
+    margin-top: 1.5rem;
+}
+
+.btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background: #F1F5F9;
+    color: var(--color-text);
+    text-decoration: none;
+    padding: 0.55rem 1.15rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    border-radius: var(--radius-md);
+    border: 1px solid #E2E8F0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-secondary:hover {
+    background: #E2E8F0;
+}
+
+/* ── Client View Profile Layout ──────────────────────────── */
+.client-hero-card {
+    background: linear-gradient(135deg, #FFF7D6 0%, #FFE0BA 50%, #ABC6E7 100%);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+    box-shadow: var(--shadow-card);
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.client-hero-info {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+.client-hero-avatar {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    color: var(--color-primary-dk);
+    font-size: 1.6rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px rgba(38, 52, 69, 0.12);
+}
+
+.client-hero-meta h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-bottom: 0.25rem;
+}
+
+.client-hero-tags {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+.hero-company-tag {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #475569;
+}
+
+.client-profile-grid {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.profile-card {
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    box-shadow: var(--shadow-card);
+    margin-bottom: 1.5rem;
+}
+
+.profile-card h3 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.detail-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.detail-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.detail-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-sm);
+    background: #F8FAFC;
+    color: var(--color-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+    border: 1px solid var(--color-border);
+}
+
+.detail-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.detail-label {
+    font-size: 0.74rem;
+    color: var(--color-muted);
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+}
+
+.detail-value {
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--color-text);
+    word-break: break-word;
+}
+
+.detail-value a {
+    color: var(--color-primary-dk);
+    text-decoration: none;
+}
+
+.detail-value a:hover {
+    text-decoration: underline;
+}
+
+/* ── Responsive adjustments ──────────────────────────────── */
+@media (max-width: 900px) {
+    .client-profile-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-row, .form-row-3 {
+        grid-template-columns: 1fr;
+    }
+
+    .search-box-form {
+        max-width: 100%;
+        margin-left: 0;
+    }
+}

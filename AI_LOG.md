@@ -124,3 +124,55 @@ phase 1 : Authentication
   - Refined role selector into a modern, minimalist segmented pill control (`.role-toggle-group` and `.role-btn`) with clean monochrome vector SVG icons, smooth transitions, and crisp shadows.
 - `public/index.php`:
   - Added routing for `/portal` and `/select-role`.
+
+---
+
+## Phase 5: Clients Module (2026-11-22)
+
+### Created & Updated Components
+- `app/models/Client.php`:
+  - Data access model for clients with ownership verification and role-based scoping (freelancer vs admin).
+  - Aggregate statistics (`getStats()`: total, active, inactive, archived counts).
+  - Filtered listing (`getAll()`: search by name, company, email, phone; filter by status; calculates related project counts, total invoiced, and total paid).
+  - Single record lookup (`findById()`: includes optional linked portal user info).
+  - CRUD operations (`create()`, `update()`, `delete()`) with PDO prepared statements.
+  - Relational queries (`getProjects()`, `getInvoices()`, `getClientStats()`, `getAvailablePortalUsers()`).
+- `app/controllers/ClientController.php`:
+  - Access control: verifies session and blocks unpermitted portal accounts from managing the directory.
+  - `index()`: search, status filter tabs, metric cards, and responsive client records table.
+  - `create()` & `store()`: validation, CSRF verification, portal user linking, and redirect with flash feedback.
+  - `view()`: comprehensive client profile view with metrics (projects, billed, paid, balance), contact card, portal credentials status, private notes, associated projects pipeline, and billing invoices.
+  - `edit()` & `update()`: pre-populated form, input validation, CSRF protection, and updates.
+  - `delete()`: CSRF-guarded permanent deletion with cascade safety warnings.
+- `app/helpers/Auth.php`:
+  - Added flash message helpers: `setFlash()`, `getFlash()`, `hasFlash()`.
+- `public/assets/css/clients.css`:
+  - Soft pastel design implementation (`DESIGN.md` tokens):
+  - Pastel avatar initials with color cycling (`avatar-pastel-1` through `5`).
+  - Status pill badges (Active, Inactive, Archived).
+  - Search input box with clear button and status filter tabs with count badges.
+  - Clean client profile layout (hero card, 2-column detail grid, contact cards, projects & invoices tables).
+  - Responsive layout for desktop, tablet, and mobile.
+- `app/views/clients/index.php`:
+  - Client directory list with stat cards, filter tabs, search toolbar, avatar table, and empty states.
+- `app/views/clients/create.php`:
+  - New client registration form with section headings, validation feedback, and optional portal user linking.
+- `app/views/clients/edit.php`:
+  - Client update form pre-populated with existing record data.
+- `app/views/clients/view.php`:
+  - Detailed client profile dashboard displaying contact info, portal status, internal notes, associated projects, and invoices.
+- `routes/web.php` & `public/index.php`:
+  - Registered `/clients`, `/clients/create`, `/clients/view`, `/clients/view/{id}`, `/clients/edit`, `/clients/edit/{id}`, and `/clients/delete`.
+  - Upgraded front controller dispatcher in `public/index.php` to handle dynamic route regex parameters.
+
+---
+
+## Maintenance: Demo Data & Demo Seeder Removal (2026-11-22)
+- **Database Cleared**:
+  - Truncated all demo records from `clients`, `projects`, `tasks`, `invoices`, `scope_requests`, `customers`, and related tracking tables while preserving registered user accounts.
+  - Reset table auto-increment sequences.
+- **Code Cleaned**:
+  - Removed "Load Demo Data" button from `app/views/dashboard/index.php` and replaced with quick action buttons (`+ New Client`, `+ New Project`).
+  - Removed `seedDemoData()` method from `app/models/Dashboard.php`.
+  - Removed `seedDemo()` action from `app/controllers/DashboardController.php`.
+  - Removed `/dashboard/seed-demo` route from `routes/web.php`.

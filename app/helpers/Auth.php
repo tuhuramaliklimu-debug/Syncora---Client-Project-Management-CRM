@@ -88,4 +88,27 @@ class Auth {
             die('Invalid CSRF token.');
         }
     }
+
+    // Set a flash message
+    public static function setFlash(string $key, string $message): void {
+        self::start();
+        $_SESSION['flash'][$key] = $message;
+    }
+
+    // Get and clear a flash message
+    public static function getFlash(string $key): ?string {
+        self::start();
+        if (isset($_SESSION['flash'][$key])) {
+            $msg = $_SESSION['flash'][$key];
+            unset($_SESSION['flash'][$key]);
+            return $msg;
+        }
+        return null;
+    }
+
+    // Check if a flash message exists
+    public static function hasFlash(string $key): bool {
+        self::start();
+        return isset($_SESSION['flash'][$key]);
+    }
 }

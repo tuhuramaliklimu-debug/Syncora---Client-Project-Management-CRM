@@ -29,10 +29,17 @@ return [
     // ── Dashboard ─────────────────────────────────────────────────────────────
     ['GET',  '/',                     'DashboardController', 'index'],
     ['GET',  '/dashboard',            'DashboardController', 'index'],
-    ['POST', '/dashboard/seed-demo',  'DashboardController', 'seedDemo'],
 
     // ── Clients ───────────────────────────────────────────────────────────────
-    // (controllers to be built in Phase 6)
+    ['GET',  '/clients',            'ClientController', 'index'],
+    ['GET',  '/clients/create',     'ClientController', 'create'],
+    ['POST', '/clients/create',     'ClientController', 'store'],
+    ['GET',  '/clients/view',       'ClientController', 'view'],
+    ['GET',  '/clients/view/{id}',  'ClientController', 'view'],
+    ['GET',  '/clients/edit',       'ClientController', 'edit'],
+    ['GET',  '/clients/edit/{id}',  'ClientController', 'edit'],
+    ['POST', '/clients/edit',       'ClientController', 'update'],
+    ['POST', '/clients/delete',     'ClientController', 'delete'],
 
     // ── Leads ─────────────────────────────────────────────────────────────────
     // (controllers to be built in Phase 6)

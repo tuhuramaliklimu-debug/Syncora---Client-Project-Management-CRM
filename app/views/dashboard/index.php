@@ -32,15 +32,16 @@ $hasData = ($stats['total_clients'] > 0 || $stats['active_projects'] > 0 || $sta
                     <h1 class="welcome-title">Welcome back, <?= htmlspecialchars($userName) ?>!</h1>
                     <p class="welcome-desc">Here is your project overview, workload progress, and financial health.</p>
                 </div>
-                <?php if (!$hasData && $role === 'freelancer'): ?>
+                <?php if ($role !== 'client'): ?>
                 <div class="welcome-actions">
-                    <form method="POST" action="<?= Auth::base('dashboard/seed-demo') ?>" style="display:inline; margin:0;">
-                        <input type="hidden" name="csrf_token" value="<?= Auth::csrfToken() ?>">
-                        <button type="submit" class="btn-action-primary" style="background:#263445; border:none; cursor:pointer; font-family:inherit;">
-                            <i class="bi bi-magic"></i>
-                            <span>Load Demo Data</span>
-                        </button>
-                    </form>
+                    <a href="<?= Auth::base('clients/create') ?>" class="btn-action-primary" style="background:#FFFFFF; color:var(--color-text); border:1px solid #E2E8F0; box-shadow:0 1px 3px rgba(0,0,0,0.05);">
+                        <i class="bi bi-person-plus"></i>
+                        <span>New Client</span>
+                    </a>
+                    <a href="<?= Auth::base('projects/create') ?>" class="btn-action-primary">
+                        <i class="bi bi-plus-lg"></i>
+                        <span>New Project</span>
+                    </a>
                 </div>
                 <?php endif; ?>
             </div>
@@ -163,7 +164,7 @@ $hasData = ($stats['total_clients'] > 0 || $stats['active_projects'] > 0 || $sta
                         <div class="empty-state">
                             <i class="bi bi-folder-plus"></i>
                             <div class="empty-state-title">No projects recorded yet</div>
-                            <p class="empty-state-desc">Create your first project or load demo data to track progress.</p>
+                            <p class="empty-state-desc">Create your first project to begin tracking milestones and deliverables.</p>
                             <?php if ($role !== 'client'): ?>
                             <a href="<?= Auth::base('projects/create') ?>" class="btn-action-primary">Create Project</a>
                             <?php endif; ?>

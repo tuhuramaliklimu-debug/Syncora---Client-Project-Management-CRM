@@ -11,7 +11,7 @@ $sidebarBase = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
 /**
  * Returns 'active' when the current URI matches the given route segment.
  *
- * Dashboard uses exact matching so that sub-paths like /dashboard/seed-demo
+ * Dashboard uses exact matching so that sub-paths
  * do not incorrectly highlight it as "active".
  * All other routes use a prefix match so that /projects/create still
  * highlights the Projects link.

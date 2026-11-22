@@ -15,9 +15,11 @@ define('ROOT', dirname(__DIR__));
 require ROOT . '/app/config/env.php';       // Load .env  (must come first)
 require ROOT . '/app/config/Database.php';
 require ROOT . '/app/models/User.php';
+require ROOT . '/app/models/Client.php';
 require ROOT . '/app/helpers/Auth.php';
 require ROOT . '/app/controllers/AuthController.php';
 require ROOT . '/app/controllers/DashboardController.php';
+require ROOT . '/app/controllers/ClientController.php';
 
 // Start session once for all requests
 Auth::start();
@@ -34,9 +36,24 @@ $method = $_SERVER['REQUEST_METHOD'];
 $routes = require ROOT . '/routes/web.php';
 
 foreach ($routes as [$routeMethod, $routeUri, $controllerClass, $action]) {
-    if ($uri === $routeUri && $method === $routeMethod) {
+    if ($method !== $routeMethod) {
+        continue;
+    }
+
+    // 1. Direct exact match
+    if ($uri === $routeUri) {
         (new $controllerClass())->$action();
         exit;
+    }
+
+    // 2. Dynamic route parameters match (e.g. /clients/view/{id})
+    if (strpos($routeUri, '{') !== false) {
+        $pattern = '#^' . preg_replace('#\{[a-zA-Z0-9_]+\}#', '([^/]+)', $routeUri) . '$#';
+        if (preg_match($pattern, $uri, $matches)) {
+            array_shift($matches);
+            (new $controllerClass())->$action(...$matches);
+            exit;
+        }
     }
 }
 
