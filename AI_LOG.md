@@ -176,3 +176,45 @@ phase 1 : Authentication
   - Removed `seedDemoData()` method from `app/models/Dashboard.php`.
   - Removed `seedDemo()` action from `app/controllers/DashboardController.php`.
   - Removed `/dashboard/seed-demo` route from `routes/web.php`.
+
+---
+
+## Phase 6: Tasks Module (2026-11-23)
+
+### Created & Updated Components
+- `database/syncora.sql` & database schema:
+  - Modified `tasks.project_id` to be nullable (`DEFAULT NULL`) allowing flexible standalone deliverables and general tasks alongside project deliverables.
+- `app/models/Task.php`:
+  - Data access model with role scoping (freelancer, client, customer, admin).
+  - Aggregate statistics (`getStats()`: total, to_do, in_progress, completed, and overdue counts).
+  - Filtered listing (`getAll()`: search by title/description/project; filter by status, priority, and project).
+  - Single record lookup (`findById()`: includes relational parent project, client, and assignee details).
+  - CRUD operations (`create()`, `update()`, `delete()`, `toggleStatus()`).
+  - Real-time project progress synchronization (`updateProjectProgress()`: automatically updates `projects.progress` upon task completion or status change).
+  - Relational helpers: `getUserProjects()`, `getAssignableUsers()`.
+- `app/controllers/TaskController.php`:
+  - `index()`: supports filtering, searching, and dual view modes (List view & 3-column Kanban Board view).
+  - `create()` & `store()`: validation, CSRF checks, optional project pre-selection.
+  - `view()`: full task inspection with properties, timestamps, parent project, and assignee.
+  - `edit()` & `update()`: pre-populated editing form.
+  - `toggle()`: 1-click status cycle / advance supporting both form posts and AJAX responses.
+  - `delete()`: safe deletion with CSRF verification and automatic project progress recalculation.
+- `public/assets/css/tasks.css`:
+  - Soft pastel design implementation (`DESIGN.md` tokens):
+  - View switcher (List vs Kanban Board).
+  - Interactive checkboxes with smooth checkmark animations.
+  - Priority chips (High, Medium, Low) and status pills (To Do, In Progress, Completed).
+  - Overdue warning badges with date formatters.
+  - 3-column Kanban layout with responsive cards and quick status movement buttons.
+- `app/views/tasks/index.php`:
+  - Tasks directory with metric stat cards, filter toolbar, search bar, list view, and Kanban board view.
+- `app/views/tasks/_card.php`:
+  - Reusable Kanban card component with quick status advancement buttons.
+- `app/views/tasks/create.php`:
+  - Task creation form with project selector, assignee selector, priority, status, and due date.
+- `app/views/tasks/edit.php`:
+  - Pre-populated task editing form.
+- `app/views/tasks/view.php`:
+  - Task overview hero with 1-click status toggle, properties grid, and acceptance criteria / description.
+- `routes/web.php` & `public/index.php`:
+  - Registered `/tasks`, `/tasks/create`, `/tasks/view`, `/tasks/view/{id}`, `/tasks/edit`, `/tasks/edit/{id}`, `/tasks/toggle`, and `/tasks/delete`.

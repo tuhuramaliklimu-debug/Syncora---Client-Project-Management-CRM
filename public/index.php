@@ -16,10 +16,12 @@ require ROOT . '/app/config/env.php';       // Load .env  (must come first)
 require ROOT . '/app/config/Database.php';
 require ROOT . '/app/models/User.php';
 require ROOT . '/app/models/Client.php';
+require ROOT . '/app/models/Task.php';
 require ROOT . '/app/helpers/Auth.php';
 require ROOT . '/app/controllers/AuthController.php';
 require ROOT . '/app/controllers/DashboardController.php';
 require ROOT . '/app/controllers/ClientController.php';
+require ROOT . '/app/controllers/TaskController.php';
 
 // Start session once for all requests
 Auth::start();

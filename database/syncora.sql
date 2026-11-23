@@ -134,7 +134,7 @@ CREATE TABLE IF NOT EXISTS `projects` (
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `tasks` (
     `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    `project_id` INT UNSIGNED NOT NULL COMMENT 'Parent project',
+    `project_id` INT UNSIGNED DEFAULT NULL COMMENT 'Parent project (optional)',
     `assigned_to` INT UNSIGNED DEFAULT NULL COMMENT 'User ID assigned to complete this task',
     `title` VARCHAR(200) NOT NULL,
     `description` TEXT DEFAULT NULL,

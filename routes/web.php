@@ -48,7 +48,16 @@ return [
     // (controllers to be built in Phase 6)
 
     // ── Tasks ─────────────────────────────────────────────────────────────────
-    // (controllers to be built in Phase 6)
+    ['GET',  '/tasks',              'TaskController', 'index'],
+    ['GET',  '/tasks/create',       'TaskController', 'create'],
+    ['POST', '/tasks/create',       'TaskController', 'store'],
+    ['GET',  '/tasks/view',         'TaskController', 'view'],
+    ['GET',  '/tasks/view/{id}',    'TaskController', 'view'],
+    ['GET',  '/tasks/edit',         'TaskController', 'edit'],
+    ['GET',  '/tasks/edit/{id}',    'TaskController', 'edit'],
+    ['POST', '/tasks/edit',         'TaskController', 'update'],
+    ['POST', '/tasks/toggle',       'TaskController', 'toggle'],
+    ['POST', '/tasks/delete',       'TaskController', 'delete'],
 
     // ── Milestones ────────────────────────────────────────────────────────────
     // (controllers to be built in Phase 6)
