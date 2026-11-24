@@ -120,14 +120,14 @@ class Client {
         $stmt = $this->db->prepare($sql);
         $stmt->execute([
             ':user_id'        => $data['user_id'],
-            ':client_user_id' => $data['client_user_id'] ?: null,
+            ':client_user_id' => !empty($data['client_user_id']) ? (int)$data['client_user_id'] : null,
             ':name'           => $data['name'],
-            ':company_name'   => $data['company_name'] ?: null,
+            ':company_name'   => !empty($data['company_name']) ? $data['company_name'] : null,
             ':email'          => $data['email'],
-            ':phone'          => $data['phone'] ?: null,
-            ':address'        => $data['address'] ?: null,
-            ':website'        => $data['website'] ?: null,
-            ':notes'          => $data['notes'] ?: null,
+            ':phone'          => !empty($data['phone']) ? $data['phone'] : null,
+            ':address'        => !empty($data['address']) ? $data['address'] : null,
+            ':website'        => !empty($data['website']) ? $data['website'] : null,
+            ':notes'          => !empty($data['notes']) ? $data['notes'] : null,
             ':status'         => $data['status'] ?? 'active',
         ]);
 

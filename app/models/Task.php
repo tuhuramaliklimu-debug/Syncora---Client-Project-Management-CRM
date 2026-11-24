@@ -182,7 +182,7 @@ class Task {
             ':project_id'   => !empty($data['project_id']) ? (int)$data['project_id'] : null,
             ':assigned_to'  => !empty($data['assigned_to']) ? (int)$data['assigned_to'] : null,
             ':title'        => $data['title'],
-            ':description'  => $data['description'] ?: null,
+            ':description'  => !empty($data['description']) ? $data['description'] : null,
             ':priority'     => $data['priority'] ?? 'medium',
             ':status'       => $data['status'] ?? 'to_do',
             ':due_date'     => !empty($data['due_date']) ? $data['due_date'] : null,

@@ -55,7 +55,17 @@ return [
     ['POST', '/leads/delete',       'LeadController', 'delete'],
 
     // ── Projects ──────────────────────────────────────────────────────────────
-    // (controllers to be built in Phase 6)
+    ['GET',  '/projects',              'ProjectController', 'index'],
+    ['GET',  '/projects/create',       'ProjectController', 'create'],
+    ['POST', '/projects/create',       'ProjectController', 'store'],
+    ['GET',  '/projects/view',         'ProjectController', 'view'],
+    ['GET',  '/projects/view/{id}',    'ProjectController', 'view'],
+    ['GET',  '/projects/edit',         'ProjectController', 'edit'],
+    ['GET',  '/projects/edit/{id}',    'ProjectController', 'edit'],
+    ['POST', '/projects/edit',         'ProjectController', 'update'],
+    ['POST', '/projects/status',       'ProjectController', 'status'],
+    ['POST', '/projects/recalculate',  'ProjectController', 'recalculate'],
+    ['POST', '/projects/delete',       'ProjectController', 'delete'],
 
     // ── Tasks ─────────────────────────────────────────────────────────────────
     ['GET',  '/tasks',              'TaskController', 'index'],

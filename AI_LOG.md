@@ -265,3 +265,48 @@ phase 1 : Authentication
   - Registered `/leads`, `/leads/create` (GET+POST), `/leads/view`, `/leads/view/{id}`, `/leads/edit`, `/leads/edit/{id}`, `/leads/edit` (POST), `/leads/status` (POST), `/leads/convert` (POST), and `/leads/delete` (POST).
   - Wired `Lead.php` model and `LeadController.php` in front controller bootstrap.
 
+---
+
+## Phase 8: Projects Module (2026-11-24)
+
+### Created & Updated Components
+- `app/models/Project.php`:
+  - Data access model for project lifecycle and deliverables coordination.
+  - Role scoping: admin has system-wide access; freelancer scoped to owned projects; client/customer scoped to their organization (`client_user_id`).
+  - PDO duplicate named parameter protection (`:u1`, `:s1`..`:s4`).
+  - Aggregate statistics (`getStats()`: total projects, planning, in_progress, review, completed, overdue, total budget, active budget, avg progress).
+  - Filtered listing (`getAll()`: search across project title, description, client name, and company; filter by status and client; configurable sorting).
+  - Single record lookup (`findById()`: includes client info, customer contact, and subquery task/invoice stats).
+  - CRUD operations (`create()`, `update()`, `delete()`, `updateStatus()`).
+  - Progress synchronizer (`recalculateProgress()`: computes completed tasks vs total tasks percentage and updates `projects.progress`).
+  - Relational helpers: `getProjectTasks()`, `getProjectMilestones()`, `getProjectInvoices()`, `getUserClients()`, `getClientCustomers()`.
+- `app/controllers/ProjectController.php`:
+  - Authorization: enforces write protection (read-only access for client portal roles).
+  - `index()`: dual views (Grid cards and Table list), status tabs, client filter, and search.
+  - `create()` & `store()`: validation, CSRF checks, client assignment, pre-selection via `?client_id=...`.
+  - `view()`: project dashboard with hero card, live progress bar, overview metrics, integrated deliverables task list with 1-click completion toggle, and client/scope details.
+  - `edit()` & `update()`: pre-populated editing form for project parameters.
+  - `status()`: fast status transitions (planning, in_progress, review, completed).
+  - `recalculate()`: manually recalculate progress percentage from task deliverables.
+  - `delete()`: safe deletion with CSRF verification.
+- `public/assets/css/projects.css`:
+  - Soft pastel palette adhering to `DESIGN.md`.
+  - Status badges for planning (Slate), in_progress (Blue), review (Amber), and completed (Green).
+  - Progress bar tracks and fills (`progress-fill-complete`, `progress-fill-review`).
+  - Responsive project cards grid with hover elevations, client subtitle links, budget & task stats, and deadline chips (overdue / due soon indicators).
+  - Project dashboard hero card and metrics row.
+- `app/views/projects/index.php`:
+  - Projects directory with top stats cards, view mode switcher (Grid vs List), filter toolbar, Grid cards view, and Table list view.
+- `app/views/projects/create.php`:
+  - Project registration form with client dropdown, budget, dates, status, initial progress, and scope objectives.
+- `app/views/projects/edit.php`:
+  - Pre-populated project editing form.
+- `app/views/projects/view.php`:
+  - Comprehensive project dashboard featuring hero summary, interactive progress bar, deliverables table with inline completion checkboxes, and scope details.
+- `app/models/Client.php` & `app/models/Task.php`:
+  - Added null coalescing (`??`) to optional keys in `create()` methods to prevent PHP undefined array key warnings.
+- `routes/web.php` & `public/index.php`:
+  - Registered `/projects`, `/projects/create` (GET+POST), `/projects/view`, `/projects/view/{id}`, `/projects/edit`, `/projects/edit/{id}`, `/projects/edit` (POST), `/projects/status` (POST), `/projects/recalculate` (POST), and `/projects/delete` (POST).
+  - Wired `Project.php` model and `ProjectController.php` in front controller bootstrap.
+
+
