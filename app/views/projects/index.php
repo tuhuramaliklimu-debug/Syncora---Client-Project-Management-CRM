@@ -89,10 +89,12 @@ $filterUrl = function(array $overrides = []) use ($currentStatus, $currentClient
                     <!-- View Mode Switcher -->
                     <div class="view-mode-toggle">
                         <a href="<?= $filterUrl(['view' => 'list']) ?>" class="view-btn <?= $viewMode === 'list' ? 'active' : '' ?>" title="Table List View">
-                            <i class="bi bi-list-task"></i> Table List
+                            <i class="bi bi-list-task"></i>
+                            <span>Table List</span>
                         </a>
                         <a href="<?= $filterUrl(['view' => 'grid']) ?>" class="view-btn <?= $viewMode === 'grid' ? 'active' : '' ?>" title="Grid Cards View">
-                            <i class="bi bi-grid-fill"></i> Grid Cards
+                            <i class="bi bi-grid-fill"></i>
+                            <span>Grid Cards</span>
                         </a>
                     </div>
 
@@ -450,14 +452,14 @@ $filterUrl = function(array $overrides = []) use ($currentStatus, $currentClient
                                     <!-- 7. Actions -->
                                     <td style="text-align:right;">
                                         <div class="row-actions-group" style="justify-content: flex-end;">
-                                            <a href="<?= Auth::base('projects/view?id=' . $p['id']) ?>" class="btn-icon-sm" title="View Project Dashboard">
+                                            <a href="<?= Auth::base('projects/view?id=' . $p['id']) ?>" class="btn-icon-sm btn-icon-view" title="View Project Dashboard">
                                                 <i class="bi bi-eye"></i>
                                             </a>
                                             <?php if (Auth::role() !== 'client' && Auth::role() !== 'customer'): ?>
-                                                <a href="<?= Auth::base('tasks/create?project_id=' . $p['id']) ?>" class="btn-icon-sm" title="Add Task">
+                                                <a href="<?= Auth::base('tasks/create?project_id=' . $p['id']) ?>" class="btn-icon-sm btn-icon-task" title="Add Task">
                                                     <i class="bi bi-plus-lg"></i>
                                                 </a>
-                                                <a href="<?= Auth::base('projects/edit?id=' . $p['id']) ?>" class="btn-icon-sm" title="Edit Project">
+                                                <a href="<?= Auth::base('projects/edit?id=' . $p['id']) ?>" class="btn-icon-sm btn-icon-edit" title="Edit Project">
                                                     <i class="bi bi-pencil"></i>
                                                 </a>
                                                 <form method="POST" action="<?= Auth::base('projects/delete') ?>" style="display:inline; margin:0;"
@@ -547,11 +549,15 @@ $filterUrl = function(array $overrides = []) use ($currentStatus, $currentClient
                                 </span>
 
                                 <div class="row-actions-group">
-                                    <a href="<?= Auth::base('projects/view?id=' . $p['id']) ?>" class="btn-icon-sm" title="View Project Dashboard">
-                                        <i class="bi bi-eye"></i>
+                                    <a href="<?= Auth::base('projects/view?id=' . $p['id']) ?>" class="btn-card-view" title="Open Project Workspace">
+                                        <span>Open</span>
+                                        <i class="bi bi-arrow-right-short" style="font-size:1.1rem; margin-left:-3px;"></i>
                                     </a>
                                     <?php if (Auth::role() !== 'client' && Auth::role() !== 'customer'): ?>
-                                    <a href="<?= Auth::base('projects/edit?id=' . $p['id']) ?>" class="btn-icon-sm" title="Edit Project">
+                                    <a href="<?= Auth::base('tasks/create?project_id=' . $p['id']) ?>" class="btn-icon-sm btn-icon-task" title="Add Task">
+                                        <i class="bi bi-plus-lg"></i>
+                                    </a>
+                                    <a href="<?= Auth::base('projects/edit?id=' . $p['id']) ?>" class="btn-icon-sm btn-icon-edit" title="Edit Project">
                                         <i class="bi bi-pencil"></i>
                                     </a>
                                     <?php endif; ?>

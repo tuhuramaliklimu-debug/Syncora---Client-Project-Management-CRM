@@ -1,5 +1,81 @@
 /* public/assets/css/projects.css — Syncora Projects Module Styling */
 
+/* ── View Switcher Segmented Control (Table List vs Grid Cards) */
+.view-mode-toggle {
+    display: inline-flex;
+    align-items: center;
+    background: #F1F5F9;
+    padding: 3px;
+    border-radius: 10px;
+    border: 1px solid #E2E8F0;
+    gap: 3px;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.view-btn {
+    padding: 0.42rem 0.85rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #64748B;
+    text-decoration: none;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 1px solid transparent;
+}
+
+.view-btn i {
+    font-size: 0.95rem;
+    transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.view-btn:hover {
+    color: #1E293B;
+    background: rgba(255, 255, 255, 0.7);
+}
+
+.view-btn.active {
+    background: #FFFFFF;
+    color: #1E293B;
+    font-weight: 700;
+    border-color: #E2E8F0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+.view-btn.active i {
+    color: #2563EB;
+}
+
+/* Card View Button on Grid Cards */
+.btn-card-view {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.32rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #2563EB;
+    background: #EBF3FF;
+    border: 1px solid #BFDBFE;
+    border-radius: 8px;
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+
+.btn-card-view:hover {
+    background: #2563EB;
+    color: #FFFFFF;
+    border-color: #2563EB;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+}
+
+/* Hover variants for table row icon buttons */
+.btn-icon-view:hover { background: #EBF3FF; color: #2563EB; border-color: #BFDBFE; }
+.btn-icon-task:hover { background: #ECFDF5; color: #059669; border-color: #A7F3D0; }
+.btn-icon-edit:hover { background: #FFFBEB; color: #D97706; border-color: #FDE68A; }
+
 /* ── Project Status Badges ────────────────────────────────── */
 .badge-project-status {
     display: inline-flex;
