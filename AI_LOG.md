@@ -218,3 +218,50 @@ phase 1 : Authentication
   - Task overview hero with 1-click status toggle, properties grid, and acceptance criteria / description.
 - `routes/web.php` & `public/index.php`:
   - Registered `/tasks`, `/tasks/create`, `/tasks/view`, `/tasks/view/{id}`, `/tasks/edit`, `/tasks/edit/{id}`, `/tasks/toggle`, and `/tasks/delete`.
+
+---
+
+## Phase 7: Leads & Sales Pipeline Module (2026-11-24)
+
+### Created & Updated Components
+- `app/models/Lead.php`:
+  - Data access model for prospective clients and sales pipeline management.
+  - Role-scoped queries using `:u1` to prevent duplicate PDO named parameters.
+  - Metrics tracking (`getStats()`: total leads, active in pipeline, won/converted count, won revenue, total value, pipeline value, win/conversion rate).
+  - Filtered listing (`getAll()`: search across name, company, email, phone, and source; filter by pipeline stage or acquisition source; configurable sorting).
+  - Single record lookup (`findById()`: includes owner details and converted client information).
+  - CRUD operations (`create()`, `update()`, `delete()`, `updateStatus()`).
+  - One-click Conversion (`convertToClient()`: transactional conversion creating a new client in `clients` or linking to an existing client, updating lead status to `converted`, and syncing notes).
+  - Helpers: `getSources()` for dynamic source options, `getUserClients()` for conversion linking.
+- `app/controllers/LeadController.php`:
+  - Access control: blocks client portal users (leads are strictly for freelancers and administrators).
+  - `index()`: dual view modes (Table List view & 6-stage Sales Pipeline Kanban Board view), stage metrics, and source filtering.
+  - `create()` & `store()`: opportunity creation with validation, custom source support, and CSRF protection.
+  - `view()`: full deal profile, interactive stage stepper, deal metrics, contact info, notes, and conversion modal.
+  - `edit()` & `update()`: pre-populated editing form for deal value, stages, and contact info.
+  - `status()`: fast pipeline stage updater with AJAX JSON support for Kanban drag-and-drop.
+  - `convert()`: converts lead into an active Client account with transaction safety.
+  - `delete()`: safe deletion with CSRF token verification.
+- `public/assets/css/leads.css`:
+  - Soft pastel palette styling adhering to `DESIGN.md`.
+  - 6-stage color tokens: New (Blue), Contacted (Teal), In Discussion (Amber), Proposal Sent (Violet), Converted (Emerald), Rejected (Slate).
+  - Pipeline Kanban layout with stage column headers, deal counts, and sum of values.
+  - Interactive drag-and-drop and hover animations for lead cards.
+  - Visual stage progression stepper on profile page with active and completed milestones.
+  - "Converted to Client" banner with one-click direct access to the client account.
+  - Clean conversion modal styling.
+- `app/views/leads/index.php`:
+  - Leads directory with top metrics (Total Leads, Pipeline Value, Won Revenue, Win Rate), toolbar with status tabs and source filter, Table list view, and Pipeline Kanban board view.
+- `app/views/leads/_card.php`:
+  - Reusable Kanban deal card partial with value chip, source pill, contact shortcuts, and quick stage switcher.
+- `app/views/leads/create.php`:
+  - Lead registration form with contact details, company, estimated value, source, stage, and notes.
+- `app/views/leads/edit.php`:
+  - Full opportunity edit form pre-populated with existing record data.
+  - Custom source specification toggle.
+- `app/views/leads/view.php`:
+  - Complete lead overview dashboard with hero card, visual stage progression stepper, deal & contact grids, notes, and convert modal.
+- `routes/web.php` & `public/index.php`:
+  - Registered `/leads`, `/leads/create` (GET+POST), `/leads/view`, `/leads/view/{id}`, `/leads/edit`, `/leads/edit/{id}`, `/leads/edit` (POST), `/leads/status` (POST), `/leads/convert` (POST), and `/leads/delete` (POST).
+  - Wired `Lead.php` model and `LeadController.php` in front controller bootstrap.
+
