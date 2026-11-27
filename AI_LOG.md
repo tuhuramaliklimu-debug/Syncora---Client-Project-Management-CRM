@@ -309,4 +309,46 @@ phase 1 : Authentication
   - Registered `/projects`, `/projects/create` (GET+POST), `/projects/view`, `/projects/view/{id}`, `/projects/edit`, `/projects/edit/{id}`, `/projects/edit` (POST), `/projects/status` (POST), `/projects/recalculate` (POST), and `/projects/delete` (POST).
   - Wired `Project.php` model and `ProjectController.php` in front controller bootstrap.
 
+---
+
+## Phase 9: Milestones & Project Roadmap Module (2026-11-28)
+
+### Created & Updated Components
+- `app/models/Milestone.php`:
+  - Data access model for project milestone and delivery phase tracking.
+  - Role scoping: admin has system-wide access; freelancer scoped to owned project milestones (`p.user_id = :u1`); client/customer scoped to organization (`client_user_id`).
+  - PDO duplicate named parameter protection (`:u1`, `:s1`..`:s4`).
+  - Aggregate statistics (`getStats()`: total milestones, pending, in_progress, completed, overdue, due_soon, completion_rate).
+  - Filtered listing (`getAll()`: search across title, description, project title, and client; filter by status and project; configurable sorting).
+  - Single record lookup (`findById()`: includes project progress, budget, deadline, client details, and owner info).
+  - Lifecycle management (`create()`, `update()`, `toggleStatus()`, `delete()`).
+  - Status cycle (`toggleStatus()`: pending &rarr; in_progress &rarr; completed &rarr; pending with automated `completed_at` timestamp management).
+  - Relational helper: `getUserProjects()`.
+- `app/controllers/MilestoneController.php`:
+  - Authorization: write operations (`create`, `store`, `edit`, `update`, `toggle`, `delete`) restricted to freelancers and administrators; client portal users have structured read-only access.
+  - `index()`: dual view modes (**Roadmap Timeline View** grouped by parent project and **Table List View**), status tabs with counts, project selector dropdown, and search.
+  - `create()` & `store()`: validation, CSRF verification, pre-selection via `?project_id=...`.
+  - `view()`: full milestone inspection with hero card, countdown chips, deliverable criteria, and parent project card.
+  - `edit()` & `update()`: pre-populated editing form for milestone parameters.
+  - `toggle()`: 1-click status cycle supporting form POST and AJAX JSON responses.
+  - `delete()`: safe deletion with CSRF token verification.
+- `public/assets/css/milestones.css`:
+  - Soft pastel palette adhering to `DESIGN.md`.
+  - Status badges for pending (Slate), in_progress (Blue), completed (Green), and overdue (Red).
+  - Vertical visual timeline track with milestone nodes, active states, progress checkmarks, and hover elevations.
+  - Grouped project roadmap cards with embedded progress bars.
+  - 1-click circular toggle checkboxes with completion animations.
+- `app/views/milestones/index.php`:
+  - Milestones directory with 4 top metrics cards, view mode switcher (Roadmap vs Table List), filter toolbar, Roadmap Timeline view, and Table List view.
+- `app/views/milestones/create.php`:
+  - Milestone registration form with parent project selector, target date, status, and deliverable criteria.
+- `app/views/milestones/edit.php`:
+  - Pre-populated milestone update form.
+- `app/views/milestones/view.php`:
+  - Comprehensive milestone dashboard featuring hero summary, target date countdown, 1-click status cycle button, deliverable acceptance criteria, and parent project card.
+- `routes/web.php` & `public/index.php`:
+  - Registered `/milestones`, `/milestones/create` (GET+POST), `/milestones/view`, `/milestones/view/{id}`, `/milestones/edit`, `/milestones/edit/{id}`, `/milestones/edit` (POST), `/milestones/toggle` (POST), and `/milestones/delete` (POST).
+  - Wired `Milestone.php` model and `MilestoneController.php` in front controller bootstrap.
+
+
 

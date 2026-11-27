@@ -80,7 +80,16 @@ return [
     ['POST', '/tasks/delete',       'TaskController', 'delete'],
 
     // ── Milestones ────────────────────────────────────────────────────────────
-    // (controllers to be built in Phase 6)
+    ['GET',  '/milestones',           'MilestoneController', 'index'],
+    ['GET',  '/milestones/create',    'MilestoneController', 'create'],
+    ['POST', '/milestones/create',    'MilestoneController', 'store'],
+    ['GET',  '/milestones/view',      'MilestoneController', 'view'],
+    ['GET',  '/milestones/view/{id}', 'MilestoneController', 'view'],
+    ['GET',  '/milestones/edit',      'MilestoneController', 'edit'],
+    ['GET',  '/milestones/edit/{id}', 'MilestoneController', 'edit'],
+    ['POST', '/milestones/edit',      'MilestoneController', 'update'],
+    ['POST', '/milestones/toggle',    'MilestoneController', 'toggle'],
+    ['POST', '/milestones/delete',    'MilestoneController', 'delete'],
 
     // ── ScopeGuard ────────────────────────────────────────────────────────────
     // (controllers to be built in Phase 6)
