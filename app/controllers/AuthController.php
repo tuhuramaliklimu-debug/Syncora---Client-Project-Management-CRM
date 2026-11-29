@@ -53,8 +53,15 @@ class AuthController {
             return;
         }
 
-        $this->user->create($name, $email, $password, $selectedRole);
-        $user = $this->user->findByEmail($email);
+        $created = $this->user->create($name, $email, $password, $selectedRole);
+        $user    = $created ? $this->user->findByEmail($email) : false;
+
+        if (!$user) {
+            $error = 'Account creation failed. Please try again.';
+            require __DIR__ . '/../views/auth/signup.php';
+            return;
+        }
+
         Auth::login($user);
 
         Auth::redirect('dashboard');

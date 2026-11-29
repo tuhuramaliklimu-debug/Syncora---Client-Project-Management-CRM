@@ -58,29 +58,33 @@ $currentSubtitle = $roleDescriptions[$selectedRole] ?? $roleDescriptions['freela
         <div class="alert alert-danger"><?= htmlspecialchars($error) ?></div>
     <?php endif; ?>
 
-    <form method="POST" action="<?= $action ?>">
+    <form method="POST" action="<?= $action ?>" autocomplete="off">
         <input type="hidden" name="csrf_token" value="<?= $token ?>">
         <input type="hidden" name="role" id="roleInput" value="<?= htmlspecialchars($selectedRole) ?>">
 
         <div class="mb-3">
             <label class="form-label">Full Name</label>
             <input type="text" name="name" class="form-control"
-                   placeholder="Jane Doe"
+                   placeholder="Enter your full name"
+                   autocomplete="off"
                    value="<?= htmlspecialchars($_POST['name'] ?? '') ?>" required>
         </div>
 
         <div class="mb-3">
             <label class="form-label">Email Address</label>
             <input type="email" name="email" class="form-control"
-                   placeholder="jane@example.com"
-                   value="<?= htmlspecialchars($_POST['email'] ?? '') ?>" required>
+                   placeholder="Enter your email"
+                   autocomplete="off" readonly onfocus="this.removeAttribute('readonly');"
+                   value="" required>
         </div>
 
         <div class="mb-3">
             <label class="form-label">Password</label>
             <div class="input-group">
                 <input type="password" name="password" id="signupPass" class="form-control"
-                       placeholder="Min. 8 characters" required>
+                       placeholder="Min. 8 characters"
+                       autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');"
+                       value="" required>
                 <button type="button" class="toggle-pass" onclick="togglePass('signupPass', this)">👁</button>
             </div>
         </div>
@@ -89,7 +93,9 @@ $currentSubtitle = $roleDescriptions[$selectedRole] ?? $roleDescriptions['freela
             <label class="form-label">Confirm Password</label>
             <div class="input-group">
                 <input type="password" name="confirm_password" id="confirmPass" class="form-control"
-                       placeholder="Repeat password" required>
+                       placeholder="Repeat password"
+                       autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');"
+                       value="" required>
                 <button type="button" class="toggle-pass" onclick="togglePass('confirmPass', this)">👁</button>
             </div>
         </div>

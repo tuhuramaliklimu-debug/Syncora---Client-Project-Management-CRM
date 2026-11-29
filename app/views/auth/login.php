@@ -58,22 +58,25 @@ $currentSubtitle = $roleDescriptions[$selectedRole] ?? $roleDescriptions['freela
         <div class="alert alert-danger"><?= htmlspecialchars($error) ?></div>
     <?php endif; ?>
 
-    <form method="POST" action="<?= $action ?>">
+    <form method="POST" action="<?= $action ?>" autocomplete="off">
         <input type="hidden" name="csrf_token" value="<?= $token ?>">
         <input type="hidden" name="role" id="roleInput" value="<?= htmlspecialchars($selectedRole) ?>">
 
         <div class="mb-3">
             <label class="form-label">Email Address</label>
             <input type="email" name="email" class="form-control"
-                   placeholder="jane@example.com"
-                   value="<?= htmlspecialchars($_POST['email'] ?? '') ?>" required>
+                   placeholder="Enter your email"
+                   autocomplete="off" readonly onfocus="this.removeAttribute('readonly');"
+                   value="" required>
         </div>
 
         <div class="mb-3">
             <label class="form-label">Password</label>
             <div class="input-group">
                 <input type="password" name="password" id="loginPass" class="form-control"
-                       placeholder="Your password" required>
+                       placeholder="Enter your password"
+                       autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');"
+                       value="" required>
                 <button type="button" class="toggle-pass" onclick="togglePass('loginPass', this)">👁</button>
             </div>
         </div>

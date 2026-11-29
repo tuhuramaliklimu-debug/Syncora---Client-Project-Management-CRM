@@ -64,6 +64,7 @@ class Auth {
     // Logout
     public static function logout(): void {
         self::start();
+        $_SESSION = [];
         session_destroy();
         self::redirect('login');
     }
