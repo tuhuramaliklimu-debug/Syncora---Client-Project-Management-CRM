@@ -92,7 +92,24 @@ return [
     ['POST', '/milestones/delete',    'MilestoneController', 'delete'],
 
     // ── ScopeGuard ────────────────────────────────────────────────────────────
-    // (controllers to be built in Phase 6)
+    ['GET',  '/scope-guard',            'ScopeGuardController', 'index'],
+    ['GET',  '/scope-guard/create',     'ScopeGuardController', 'create'],
+    ['POST', '/scope-guard/create',     'ScopeGuardController', 'store'],
+    ['GET',  '/scope-guard/view',       'ScopeGuardController', 'view'],
+    ['GET',  '/scope-guard/view/{id}',  'ScopeGuardController', 'view'],
+    ['GET',  '/scope-guard/review',     'ScopeGuardController', 'review'],
+    ['GET',  '/scope-guard/review/{id}','ScopeGuardController', 'review'],
+    ['GET',  '/scope-guard/edit',       'ScopeGuardController', 'edit'],
+    ['GET',  '/scope-guard/edit/{id}',  'ScopeGuardController', 'edit'],
+    ['POST', '/scope-guard/edit',       'ScopeGuardController', 'update'],
+    ['GET',  '/scope-guard/attachment', 'ScopeGuardController', 'attachment'],
+    ['POST', '/scope-guard/estimate',   'ScopeGuardController', 'estimate'],
+    ['POST', '/scope-guard/decide',     'ScopeGuardController', 'decide'],
+    ['POST', '/scope-guard/delete',     'ScopeGuardController', 'delete'],
+
+    // ── Notifications ─────────────────────────────────────────────────────────
+    ['POST', '/notifications/read',     'NotificationController', 'read'],
+    ['POST', '/notifications/read-all', 'NotificationController', 'readAll'],
 
     // ── Invoices ──────────────────────────────────────────────────────────────
     // (controllers to be built in Phase 6)
