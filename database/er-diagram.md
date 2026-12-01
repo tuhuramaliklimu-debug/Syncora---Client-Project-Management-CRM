@@ -22,6 +22,9 @@ erDiagram
     USERS ||--o{ SCOPE_REQUESTS : "submits"
     SCOPE_REQUESTS ||--o{ SCOPE_REQUEST_HISTORY : "tracks history"
     USERS ||--o{ SCOPE_REQUEST_HISTORY : "logged by"
+    PROJECT_FILES |o--o{ SCOPE_REQUESTS : "attached to (attachment_file_id)"
+    USERS |o--o{ SCOPE_REQUESTS : "decided by (decided_by)"
+    USERS ||--o{ NOTIFICATIONS : "receives"
 
     PROJECTS ||--o{ INVOICES : "billed by"
     CLIENTS ||--o{ INVOICES : "billed to"

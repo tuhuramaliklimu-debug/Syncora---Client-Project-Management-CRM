@@ -20,6 +20,7 @@ require ROOT . '/app/models/Lead.php';
 require ROOT . '/app/models/Project.php';
 require ROOT . '/app/models/Milestone.php';
 require ROOT . '/app/models/Task.php';
+require ROOT . '/app/models/Notification.php';
 require ROOT . '/app/models/ScopeRequest.php';
 require ROOT . '/app/helpers/Auth.php';
 require ROOT . '/app/controllers/AuthController.php';
@@ -30,6 +31,7 @@ require ROOT . '/app/controllers/ProjectController.php';
 require ROOT . '/app/controllers/MilestoneController.php';
 require ROOT . '/app/controllers/TaskController.php';
 require ROOT . '/app/controllers/ScopeGuardController.php';
+require ROOT . '/app/controllers/NotificationController.php';
 
 // Start session once for all requests
 Auth::start();

@@ -38,11 +38,18 @@ $requestId = (int)$request['id'];
                     <h2><i class="bi bi-pencil-square" style="color:var(--color-primary); margin-right:6px;"></i> Request Details</h2>
                 </div>
 
-                <form method="POST" action="<?= Auth::base('scope-guard/edit') ?>" class="form-card-body">
+                <form method="POST" action="<?= Auth::base('scope-guard/edit') ?>" class="form-card-body" data-loading>
                     <input type="hidden" name="csrf_token" value="<?= Auth::csrfToken() ?>">
                     <input type="hidden" name="id" value="<?= $requestId ?>">
 
                     <?php require __DIR__ . '/_form.php'; ?>
+
+                    <?php if (!empty($request['attachment_name'])): ?>
+                        <p class="sg-muted">
+                            <i class="bi bi-paperclip"></i> Attachment: <?= htmlspecialchars($request['attachment_name']) ?>.
+                            To replace it, withdraw this request and submit a new one.
+                        </p>
+                    <?php endif; ?>
 
                     <div class="form-footer">
                         <a href="<?= Auth::base('scope-guard/view?id=' . $requestId) ?>" class="btn-secondary">Cancel</a>

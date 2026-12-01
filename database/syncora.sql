@@ -216,19 +216,37 @@ CREATE TABLE IF NOT EXISTS `scope_requests` (
     `requested_by` INT UNSIGNED NOT NULL COMMENT 'Client user submitting change',
     `title` VARCHAR(200) NOT NULL,
     `description` TEXT NOT NULL,
+    `reason` TEXT DEFAULT NULL COMMENT 'Why the client needs the change',
+    `attachment_file_id` INT UNSIGNED DEFAULT NULL COMMENT 'Optional reference file (project_files.id)',
     `estimated_cost` DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
     `estimated_days` INT UNSIGNED NOT NULL DEFAULT 0,
     `explanation` TEXT DEFAULT NULL,
     `status` ENUM('pending', 'estimated', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
-    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `reviewed_at` TIMESTAMP NULL DEFAULT NULL COMMENT 'First opened by the project freelancer',
+    `estimated_at` TIMESTAMP NULL DEFAULT NULL COMMENT 'Latest estimate sent to the client',
+    `decided_at` TIMESTAMP NULL DEFAULT NULL,
+    `decided_by` INT UNSIGNED DEFAULT NULL COMMENT 'Client user who approved/rejected',
+    `decision_comment` TEXT DEFAULT NULL,
+    `budget_before` DECIMAL(12, 2) DEFAULT NULL COMMENT 'Project budget at approval time',
+    `deadline_before` DATE DEFAULT NULL,
+    `budget_after` DECIMAL(12, 2) DEFAULT NULL,
+    `deadline_after` DATE DEFAULT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Submission time',
     `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX `idx_scope_requests_project_id` (`project_id`),
     INDEX `idx_scope_requests_requested_by` (`requested_by`),
     INDEX `idx_scope_requests_status` (`status`),
+    INDEX `idx_scope_requests_created_at` (`created_at`),
+    INDEX `idx_scope_requests_attachment` (`attachment_file_id`),
+    INDEX `idx_scope_requests_decided_by` (`decided_by`),
     CONSTRAINT `fk_scope_requests_project` FOREIGN KEY (`project_id`)
         REFERENCES `projects` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT `fk_scope_requests_user` FOREIGN KEY (`requested_by`)
-        REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+        REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT `fk_scope_requests_attachment` FOREIGN KEY (`attachment_file_id`)
+        REFERENCES `project_files` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT `fk_scope_requests_decided_by` FOREIGN KEY (`decided_by`)
+        REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
@@ -392,6 +410,27 @@ CREATE TABLE IF NOT EXISTS `form_submissions` (
         REFERENCES `form_templates` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT `fk_form_submissions_client` FOREIGN KEY (`client_id`)
         REFERENCES `clients` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- Table: notifications
+-- Description: In-app notifications (e.g. ScopeGuard request / estimate / decision)
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `notifications` (
+    `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    `user_id` INT UNSIGNED NOT NULL COMMENT 'Recipient',
+    `type` VARCHAR(50) NOT NULL COMMENT 'e.g. scope_submitted, scope_estimated',
+    `title` VARCHAR(200) NOT NULL,
+    `message` VARCHAR(500) DEFAULT NULL,
+    `link` VARCHAR(255) DEFAULT NULL COMMENT 'App-relative path, e.g. scope-guard/view?id=1',
+    `entity_type` VARCHAR(50) DEFAULT NULL,
+    `entity_id` INT UNSIGNED DEFAULT NULL,
+    `read_at` TIMESTAMP NULL DEFAULT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX `idx_notifications_user_read` (`user_id`, `read_at`),
+    INDEX `idx_notifications_entity` (`entity_type`, `entity_id`),
+    CONSTRAINT `fk_notifications_user` FOREIGN KEY (`user_id`)
+        REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Re-enable foreign key checks

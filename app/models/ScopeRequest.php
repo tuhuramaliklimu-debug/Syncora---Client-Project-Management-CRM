@@ -1,10 +1,17 @@
 <?php
 // app/models/ScopeRequest.php — ScopeGuard change requests, estimates, client decisions and history
+//
+// Every workflow step re-checks ownership and status inside SQL (and, for
+// estimate/decision, under a row lock), so authorisation never depends on
+// which buttons the UI happened to show.
 
 require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/Notification.php';
+require_once __DIR__ . '/../helpers/FileUpload.php';
 
 class ScopeRequest {
     private PDO $db;
+    private Notification $notifications;
 
     public const STATUSES = [
         'pending'   => 'Pending Review',
@@ -13,15 +20,28 @@ class ScopeRequest {
         'rejected'  => 'Rejected',
     ];
 
-    public const CURRENCY = '৳';
+    public const HISTORY_ACTIONS = [
+        'submitted'        => ['Request submitted', 'bi-send'],
+        'edited'           => ['Request edited by client', 'bi-pencil'],
+        'reviewed'         => ['Freelancer started reviewing', 'bi-eye'],
+        'estimate_sent'    => ['Estimate sent to client', 'bi-calculator'],
+        'estimate_updated' => ['Estimate updated', 'bi-arrow-repeat'],
+        'approved'         => ['Client approved — project updated', 'bi-check2-circle'],
+        'rejected'         => ['Client rejected', 'bi-x-circle'],
+    ];
 
+    public const SORTS = ['newest' => 'Newest first', 'oldest' => 'Oldest first'];
+
+    public const CURRENCY = '৳';
     public const PER_PAGE = 10;
+    public const UPLOAD_FOLDER = 'scope_requests';
 
     public function __construct() {
         $this->db = Database::connect();
+        $this->notifications = new Notification();
     }
 
-    // ── Role helpers ──────────────────────────────────────────────────────────
+    // ── Static helpers ────────────────────────────────────────────────────────
 
     public static function isClientRole(string $role): bool {
         return $role === 'client' || $role === 'customer';
@@ -29,6 +49,10 @@ class ScopeRequest {
 
     public static function formatMoney(float $amount): string {
         return self::CURRENCY . number_format($amount, 2);
+    }
+
+    public static function describeEstimate(float $cost, int $days): string {
+        return sprintf('+%s, +%d day%s', self::formatMoney($cost), $days, $days === 1 ? '' : 's');
     }
 
     /**
@@ -41,19 +65,19 @@ class ScopeRequest {
             $base        = $deadline ?: date('Y-m-d');
             $newDeadline = date('Y-m-d', strtotime("$base +$days days"));
         }
-        return ['budget' => $budget + $cost, 'deadline' => $newDeadline];
+        return ['budget' => round($budget + $cost, 2), 'deadline' => $newDeadline];
     }
 
     /**
      * SQL condition (and params) restricting rows to projects the user may see.
-     * Expects the projects table to be aliased as `p`.
+     * Expects projects aliased `p` and clients aliased `c`.
      */
     private function scopeCondition(int $userId, string $role): array {
         if ($role === 'admin') {
             return ['1=1', []];
         }
         if (self::isClientRole($role)) {
-            return ['p.client_id IN (SELECT id FROM clients WHERE client_user_id = :scope_uid)', [':scope_uid' => $userId]];
+            return ['c.client_user_id = :scope_uid', [':scope_uid' => $userId]];
         }
         return ['p.user_id = :scope_uid', [':scope_uid' => $userId]];
     }
@@ -63,19 +87,20 @@ class ScopeRequest {
     public function getStats(int $userId, string $role): array {
         [$where, $params] = $this->scopeCondition($userId, $role);
 
-        $sql = "SELECT
-                    COUNT(*) AS total,
-                    SUM(sr.status = 'pending')   AS pending,
-                    SUM(sr.status = 'estimated') AS estimated,
-                    SUM(sr.status = 'approved')  AS approved,
-                    SUM(sr.status = 'rejected')  AS rejected,
-                    COALESCE(SUM(CASE WHEN sr.status = 'approved' THEN sr.estimated_cost END), 0) AS approved_cost,
-                    COALESCE(SUM(CASE WHEN sr.status = 'approved' THEN sr.estimated_days END), 0) AS approved_days
-                FROM scope_requests sr
-                JOIN projects p ON p.id = sr.project_id
-                WHERE $where";
-
-        $stmt = $this->db->prepare($sql);
+        $stmt = $this->db->prepare(
+            "SELECT
+                COUNT(*)                     AS total,
+                SUM(sr.status = 'pending')   AS pending,
+                SUM(sr.status = 'estimated') AS estimated,
+                SUM(sr.status = 'approved')  AS approved,
+                SUM(sr.status = 'rejected')  AS rejected,
+                COALESCE(SUM(CASE WHEN sr.status = 'approved' THEN sr.estimated_cost END), 0) AS approved_cost,
+                COALESCE(SUM(CASE WHEN sr.status = 'approved' THEN sr.estimated_days END), 0) AS approved_days
+             FROM scope_requests sr
+             JOIN projects p ON p.id = sr.project_id
+             JOIN clients c  ON c.id = p.client_id
+             WHERE $where"
+        );
         $stmt->execute($params);
         $row = $stmt->fetch() ?: [];
 
@@ -99,12 +124,13 @@ class ScopeRequest {
         ?string $search = null,
         ?string $status = null,
         ?int $projectId = null,
+        string $sort = 'newest',
         int $page = 1
     ): array {
         [$scopeWhere, $params] = $this->scopeCondition($userId, $role);
         $conditions = [$scopeWhere];
 
-        if ($status !== null && array_key_exists($status, self::STATUSES)) {
+        if ($status !== null && isset(self::STATUSES[$status])) {
             $conditions[] = 'sr.status = :status';
             $params[':status'] = $status;
         }
@@ -115,38 +141,34 @@ class ScopeRequest {
         }
 
         if ($search !== null && $search !== '') {
-            $conditions[] = '(sr.title LIKE :s1 OR sr.description LIKE :s2 OR p.title LIKE :s3)';
-            $term = '%' . $search . '%';
-            $params[':s1'] = $term;
-            $params[':s2'] = $term;
-            $params[':s3'] = $term;
+            $conditions[] = '(sr.title LIKE :s1 OR p.title LIKE :s2 OR c.name LIKE :s3 OR c.company_name LIKE :s4)';
+            $term = '%' . addcslashes($search, '%_\\') . '%';
+            $params += [':s1' => $term, ':s2' => $term, ':s3' => $term, ':s4' => $term];
         }
 
-        $where = implode(' AND ', $conditions);
-        $from  = "FROM scope_requests sr
-                  JOIN projects p ON p.id = sr.project_id
-                  JOIN clients c  ON c.id = p.client_id
-                  JOIN users rq   ON rq.id = sr.requested_by
-                  WHERE $where";
+        $from = "FROM scope_requests sr
+                 JOIN projects p ON p.id = sr.project_id
+                 JOIN clients c  ON c.id = p.client_id
+                 JOIN users rq   ON rq.id = sr.requested_by
+                 WHERE " . implode(' AND ', $conditions);
 
         $countStmt = $this->db->prepare("SELECT COUNT(*) $from");
         $countStmt->execute($params);
         $total = (int)$countStmt->fetchColumn();
 
-        $page   = max(1, $page);
-        $offset = ($page - 1) * self::PER_PAGE;
+        $direction = $sort === 'oldest' ? 'ASC' : 'DESC';
+        $offset    = (max(1, $page) - 1) * self::PER_PAGE;
 
-        // Requests needing action first, then newest
-        $sql = "SELECT
-                    sr.*,
+        $stmt = $this->db->prepare(
+            "SELECT sr.id, sr.project_id, sr.title, sr.status, sr.estimated_cost, sr.estimated_days,
+                    sr.attachment_file_id, sr.created_at, sr.estimated_at, sr.decided_at,
                     p.title AS project_title,
                     c.name  AS client_name,
                     rq.name AS requester_name
-                $from
-                ORDER BY FIELD(sr.status, 'pending', 'estimated', 'approved', 'rejected'), sr.created_at DESC, sr.id DESC
-                LIMIT " . self::PER_PAGE . " OFFSET $offset";
-
-        $stmt = $this->db->prepare($sql);
+             $from
+             ORDER BY sr.created_at $direction, sr.id $direction
+             LIMIT " . self::PER_PAGE . " OFFSET $offset"
+        );
         $stmt->execute($params);
 
         return ['rows' => $stmt->fetchAll(), 'total' => $total];
@@ -156,35 +178,41 @@ class ScopeRequest {
         [$scopeWhere, $params] = $this->scopeCondition($userId, $role);
         $params[':id'] = $id;
 
-        $sql = "SELECT
-                    sr.*,
-                    p.title     AS project_title,
-                    p.status    AS project_status,
-                    p.budget    AS project_budget,
-                    p.deadline  AS project_deadline,
-                    p.user_id   AS freelancer_id,
-                    c.name      AS client_name,
-                    c.company_name AS client_company,
-                    rq.name     AS requester_name,
-                    fl.name     AS freelancer_name
-                FROM scope_requests sr
-                JOIN projects p ON p.id = sr.project_id
-                JOIN clients c  ON c.id = p.client_id
-                JOIN users rq   ON rq.id = sr.requested_by
-                JOIN users fl   ON fl.id = p.user_id
-                WHERE sr.id = :id AND $scopeWhere
-                LIMIT 1";
-
-        $stmt = $this->db->prepare($sql);
+        $stmt = $this->db->prepare(
+            "SELECT sr.*,
+                    p.title          AS project_title,
+                    p.status         AS project_status,
+                    p.budget         AS project_budget,
+                    p.deadline       AS project_deadline,
+                    p.user_id        AS freelancer_id,
+                    c.name           AS client_name,
+                    c.company_name   AS client_company,
+                    c.email          AS client_email,
+                    c.client_user_id AS client_user_id,
+                    rq.name          AS requester_name,
+                    fl.name          AS freelancer_name,
+                    dc.name          AS decided_by_name,
+                    pf.original_filename AS attachment_name,
+                    pf.file_size     AS attachment_size,
+                    pf.file_type     AS attachment_mime,
+                    pf.file_path     AS attachment_path
+             FROM scope_requests sr
+             JOIN projects p       ON p.id = sr.project_id
+             JOIN clients c        ON c.id = p.client_id
+             JOIN users rq         ON rq.id = sr.requested_by
+             JOIN users fl         ON fl.id = p.user_id
+             LEFT JOIN users dc    ON dc.id = sr.decided_by
+             LEFT JOIN project_files pf ON pf.id = sr.attachment_file_id
+             WHERE sr.id = :id AND $scopeWhere
+             LIMIT 1"
+        );
         $stmt->execute($params);
-        $row = $stmt->fetch();
-
-        return $row ?: null;
+        return $stmt->fetch() ?: null;
     }
 
     public function getHistory(int $requestId): array {
         $stmt = $this->db->prepare(
-            "SELECT h.*, u.name AS user_name, u.role AS user_role
+            "SELECT h.action, h.comment, h.created_at, u.name AS user_name, u.role AS user_role
              FROM scope_request_history h
              JOIN users u ON u.id = h.user_id
              WHERE h.scope_request_id = :id
@@ -195,8 +223,8 @@ class ScopeRequest {
     }
 
     /**
-     * Projects visible to the user (for filters), or — for clients — the
-     * active projects they may raise a change request against.
+     * Projects visible to the user (for filters); with $openOnly, only those
+     * not yet completed (for raising a new request).
      */
     public function getProjectOptions(int $userId, string $role, bool $openOnly = false): array {
         [$where, $params] = $this->scopeCondition($userId, $role);
@@ -205,7 +233,7 @@ class ScopeRequest {
         }
 
         $stmt = $this->db->prepare(
-            "SELECT p.id, p.title, c.name AS client_name
+            "SELECT p.id, p.title, p.budget, p.deadline, c.name AS client_name
              FROM projects p
              JOIN clients c ON c.id = p.client_id
              WHERE $where
@@ -218,24 +246,67 @@ class ScopeRequest {
     // ── Workflow ──────────────────────────────────────────────────────────────
 
     /**
-     * Step 1 — client submits a change request.
+     * Step 1 — client submits a change request on one of their open projects.
+     * Returns the new id, or null if the project is not theirs / not open.
      */
-    public function create(int $projectId, int $clientUserId, string $title, string $description): int {
+    public function create(
+        int $projectId,
+        int $clientUserId,
+        string $title,
+        string $description,
+        string $reason,
+        ?array $attachment
+    ): ?int {
         $this->db->beginTransaction();
         try {
             $stmt = $this->db->prepare(
-                "INSERT INTO scope_requests (project_id, requested_by, title, description, status)
-                 VALUES (:project_id, :requested_by, :title, :description, 'pending')"
+                "SELECT p.id, p.user_id, p.title
+                 FROM projects p
+                 JOIN clients c ON c.id = p.client_id
+                 WHERE p.id = :pid AND c.client_user_id = :uid AND p.status != 'completed'"
             );
-            $stmt->execute([
-                ':project_id'   => $projectId,
-                ':requested_by' => $clientUserId,
-                ':title'        => $title,
-                ':description'  => $description,
+            $stmt->execute([':pid' => $projectId, ':uid' => $clientUserId]);
+            $project = $stmt->fetch();
+            if (!$project) {
+                $this->db->rollBack();
+                return null;
+            }
+
+            $fileId = null;
+            if ($attachment !== null) {
+                $this->db->prepare(
+                    "INSERT INTO project_files (project_id, uploaded_by, original_filename, stored_filename, file_path, file_size, file_type)
+                     VALUES (:pid, :uid, :original, :stored, :path, :size, :mime)"
+                )->execute([
+                    ':pid'      => $projectId,
+                    ':uid'      => $clientUserId,
+                    ':original' => $attachment['original_name'],
+                    ':stored'   => $attachment['stored_name'],
+                    ':path'     => $attachment['path'],
+                    ':size'     => $attachment['size'],
+                    ':mime'     => $attachment['mime'],
+                ]);
+                $fileId = (int)$this->db->lastInsertId();
+            }
+
+            $this->db->prepare(
+                "INSERT INTO scope_requests (project_id, requested_by, title, description, reason, attachment_file_id, status)
+                 VALUES (:pid, :uid, :title, :description, :reason, :file_id, 'pending')"
+            )->execute([
+                ':pid'         => $projectId,
+                ':uid'         => $clientUserId,
+                ':title'       => $title,
+                ':description' => $description,
+                ':reason'      => $reason,
+                ':file_id'     => $fileId,
             ]);
             $id = (int)$this->db->lastInsertId();
 
-            $this->logHistory($id, $clientUserId, 'submitted', null);
+            $this->logHistory($id, $clientUserId, 'submitted',
+                $attachment !== null ? 'Attachment: ' . $attachment['original_name'] : null);
+
+            $this->notify((int)$project['user_id'], 'scope_submitted', 'New change request',
+                "\"$title\" on {$project['title']} needs your estimate.", $id);
 
             $this->db->commit();
             return $id;
@@ -246,49 +317,32 @@ class ScopeRequest {
     }
 
     /**
-     * Client edits their request while it is still awaiting review.
+     * Requester edits their request while it is still pending review.
      */
-    public function updateRequest(int $id, int $userId, string $title, string $description): bool {
-        $stmt = $this->db->prepare(
-            "UPDATE scope_requests
-             SET title = :title, description = :description
-             WHERE id = :id AND requested_by = :uid AND status = 'pending'"
-        );
-        $stmt->execute([':title' => $title, ':description' => $description, ':id' => $id, ':uid' => $userId]);
-
-        if ($stmt->rowCount() === 0) {
-            return false;
-        }
-        $this->logHistory($id, $userId, 'edited', null);
-        return true;
-    }
-
-    /**
-     * Steps 2–3 — freelancer reviews and provides (or revises) an estimate.
-     */
-    public function saveEstimate(int $id, int $userId, float $cost, int $days, string $explanation): bool {
+    public function updateRequest(int $id, int $clientUserId, string $title, string $description, string $reason): bool {
         $this->db->beginTransaction();
         try {
             $stmt = $this->db->prepare(
                 "UPDATE scope_requests
-                 SET estimated_cost = :cost, estimated_days = :days, explanation = :explanation, status = 'estimated'
-                 WHERE id = :id AND status IN ('pending', 'estimated')"
+                 SET title = :title, description = :description, reason = :reason
+                 WHERE id = :id AND requested_by = :uid AND status = 'pending'"
             );
             $stmt->execute([
-                ':cost'        => $cost,
-                ':days'        => $days,
-                ':explanation' => $explanation,
-                ':id'          => $id,
+                ':title' => $title, ':description' => $description, ':reason' => $reason,
+                ':id' => $id, ':uid' => $clientUserId,
             ]);
 
-            if ($stmt->rowCount() === 0) {
+            // rowCount() is 0 both for "not allowed" and "nothing changed"; confirm which.
+            $check = $this->db->prepare("SELECT 1 FROM scope_requests WHERE id = :id AND requested_by = :uid AND status = 'pending'");
+            $check->execute([':id' => $id, ':uid' => $clientUserId]);
+            if (!$check->fetchColumn()) {
                 $this->db->rollBack();
                 return false;
             }
 
-            $summary = sprintf('Estimate: +%s, +%d day%s.', self::formatMoney($cost), $days, $days === 1 ? '' : 's');
-            $this->logHistory($id, $userId, 'estimated', $summary . ($explanation !== '' ? "\n" . $explanation : ''));
-
+            if ($stmt->rowCount() > 0) {
+                $this->logHistory($id, $clientUserId, 'edited', null);
+            }
             $this->db->commit();
             return true;
         } catch (Throwable $e) {
@@ -298,43 +352,67 @@ class ScopeRequest {
     }
 
     /**
-     * Steps 4–5 — client approves the estimate. The request status, project
-     * budget/deadline and history entry are written in a single transaction.
+     * Step 2 — record the first time the project's freelancer opens a pending request.
      */
-    public function approve(int $id, int $clientUserId, ?string $comment): bool {
+    public function markReviewed(int $id, int $freelancerId): void {
+        $stmt = $this->db->prepare(
+            "UPDATE scope_requests sr
+             JOIN projects p ON p.id = sr.project_id
+             SET sr.reviewed_at = NOW()
+             WHERE sr.id = :id AND p.user_id = :uid AND sr.status = 'pending' AND sr.reviewed_at IS NULL"
+        );
+        $stmt->execute([':id' => $id, ':uid' => $freelancerId]);
+        if ($stmt->rowCount() > 0) {
+            $this->logHistory($id, $freelancerId, 'reviewed', null);
+        }
+    }
+
+    /**
+     * Step 3 — the project's freelancer (or an admin) sends or revises the estimate.
+     * Not allowed once the client has decided.
+     */
+    public function saveEstimate(int $id, int $userId, string $role, float $cost, int $days, string $explanation): bool {
         $this->db->beginTransaction();
         try {
-            $request = $this->lockForDecision($id, $clientUserId);
-            if ($request === null) {
+            $ownerSql = $role === 'admin' ? '' : 'AND p.user_id = :uid';
+            $params   = [':id' => $id] + ($role === 'admin' ? [] : [':uid' => $userId]);
+
+            $stmt = $this->db->prepare(
+                "SELECT sr.title, sr.status, sr.estimated_cost, sr.estimated_days, sr.requested_by,
+                        p.title AS project_title, c.client_user_id
+                 FROM scope_requests sr
+                 JOIN projects p ON p.id = sr.project_id
+                 JOIN clients c  ON c.id = p.client_id
+                 WHERE sr.id = :id $ownerSql
+                 FOR UPDATE"
+            );
+            $stmt->execute($params);
+            $request = $stmt->fetch();
+
+            if (!$request || !in_array($request['status'], ['pending', 'estimated'], true)) {
                 $this->db->rollBack();
                 return false;
             }
 
-            $oldBudget   = (float)$request['budget'];
-            $oldDeadline = $request['deadline'];
-            $new = self::projectedChanges(
-                $oldBudget,
-                $oldDeadline,
-                (float)$request['estimated_cost'],
-                (int)$request['estimated_days']
-            );
-            $newBudget   = $new['budget'];
-            $newDeadline = $new['deadline'];
+            $this->db->prepare(
+                "UPDATE scope_requests
+                 SET estimated_cost = :cost, estimated_days = :days, explanation = :explanation,
+                     status = 'estimated', estimated_at = NOW(), reviewed_at = COALESCE(reviewed_at, NOW())
+                 WHERE id = :id"
+            )->execute([':cost' => $cost, ':days' => $days, ':explanation' => $explanation, ':id' => $id]);
 
-            $this->db->prepare("UPDATE projects SET budget = :budget, deadline = :deadline WHERE id = :id")
-                ->execute([':budget' => $newBudget, ':deadline' => $newDeadline, ':id' => $request['project_id']]);
+            $estimate = self::describeEstimate($cost, $days);
+            if ($request['status'] === 'pending') {
+                $this->logHistory($id, $userId, 'estimate_sent', "Estimate: $estimate.\n$explanation");
+            } else {
+                $previous = self::describeEstimate((float)$request['estimated_cost'], (int)$request['estimated_days']);
+                $this->logHistory($id, $userId, 'estimate_updated', "Changed from $previous to $estimate.\n$explanation");
+            }
 
-            $this->db->prepare("UPDATE scope_requests SET status = 'approved' WHERE id = :id")
-                ->execute([':id' => $id]);
-
-            $changes = sprintf(
-                'Budget %s → %s. Deadline %s → %s.',
-                self::formatMoney($oldBudget),
-                self::formatMoney($newBudget),
-                $oldDeadline ?: 'not set',
-                $newDeadline ?: 'not set'
-            );
-            $this->logHistory($id, $clientUserId, 'approved', $changes . ($comment ? "\n" . $comment : ''));
+            foreach (array_unique(array_filter([(int)$request['requested_by'], (int)$request['client_user_id']])) as $recipient) {
+                $this->notify($recipient, 'scope_estimated', 'Estimate ready for your decision',
+                    "\"{$request['title']}\" on {$request['project_title']}: $estimate.", $id);
+            }
 
             $this->db->commit();
             return true;
@@ -345,20 +423,74 @@ class ScopeRequest {
     }
 
     /**
-     * Step 4 — client rejects the estimate. Project data is left untouched.
+     * Steps 4–5 — the project's client approves or rejects the estimate.
+     *
+     * Approval updates the project budget and deadline, the request status,
+     * the decision snapshot, history and notification in ONE transaction.
+     * The request row is locked and must still be 'estimated', so a repeated
+     * or concurrent approval cannot apply the increase twice.
      */
-    public function reject(int $id, int $clientUserId, ?string $comment): bool {
+    public function decide(int $id, int $clientUserId, bool $approve, ?string $comment): bool {
         $this->db->beginTransaction();
         try {
-            if ($this->lockForDecision($id, $clientUserId) === null) {
+            $stmt = $this->db->prepare(
+                "SELECT sr.id, sr.title, sr.project_id, sr.estimated_cost, sr.estimated_days,
+                        p.title AS project_title, p.budget, p.deadline, p.user_id AS freelancer_id
+                 FROM scope_requests sr
+                 JOIN projects p ON p.id = sr.project_id
+                 JOIN clients c  ON c.id = p.client_id
+                 WHERE sr.id = :id AND sr.status = 'estimated' AND c.client_user_id = :uid
+                 FOR UPDATE"
+            );
+            $stmt->execute([':id' => $id, ':uid' => $clientUserId]);
+            $request = $stmt->fetch();
+
+            if (!$request) {
                 $this->db->rollBack();
                 return false;
             }
 
-            $this->db->prepare("UPDATE scope_requests SET status = 'rejected' WHERE id = :id")
-                ->execute([':id' => $id]);
+            if ($approve) {
+                $before = ['budget' => (float)$request['budget'], 'deadline' => $request['deadline']];
+                $after  = self::projectedChanges(
+                    $before['budget'], $before['deadline'],
+                    (float)$request['estimated_cost'], (int)$request['estimated_days']
+                );
 
-            $this->logHistory($id, $clientUserId, 'rejected', $comment ?: null);
+                $this->db->prepare("UPDATE projects SET budget = :budget, deadline = :deadline WHERE id = :id")
+                    ->execute([':budget' => $after['budget'], ':deadline' => $after['deadline'], ':id' => $request['project_id']]);
+
+                $this->db->prepare(
+                    "UPDATE scope_requests
+                     SET status = 'approved', decided_at = NOW(), decided_by = :uid, decision_comment = :comment,
+                         budget_before = :b_before, deadline_before = :d_before,
+                         budget_after  = :b_after,  deadline_after  = :d_after
+                     WHERE id = :id"
+                )->execute([
+                    ':uid' => $clientUserId, ':comment' => $comment, ':id' => $id,
+                    ':b_before' => $before['budget'], ':d_before' => $before['deadline'],
+                    ':b_after'  => $after['budget'],  ':d_after'  => $after['deadline'],
+                ]);
+
+                $details = sprintf('Budget %s → %s. Deadline %s → %s.',
+                    self::formatMoney($before['budget']), self::formatMoney($after['budget']),
+                    $before['deadline'] ?: 'not set', $after['deadline'] ?: 'not set');
+            } else {
+                $this->db->prepare(
+                    "UPDATE scope_requests
+                     SET status = 'rejected', decided_at = NOW(), decided_by = :uid, decision_comment = :comment
+                     WHERE id = :id"
+                )->execute([':uid' => $clientUserId, ':comment' => $comment, ':id' => $id]);
+
+                $details = 'Project budget and deadline unchanged.';
+            }
+
+            $action = $approve ? 'approved' : 'rejected';
+            $this->logHistory($id, $clientUserId, $action, $details . ($comment ? "\nComment: $comment" : ''));
+
+            $this->notify((int)$request['freelancer_id'], 'scope_' . $action,
+                $approve ? 'Estimate approved' : 'Estimate rejected',
+                "\"{$request['title']}\" on {$request['project_title']}. $details", $id);
 
             $this->db->commit();
             return true;
@@ -369,43 +501,59 @@ class ScopeRequest {
     }
 
     /**
-     * Client withdraws a request that has not been estimated yet.
+     * Requester withdraws a request that has not been estimated yet.
+     * Removes the request, its history and its attachment.
      */
     public function withdraw(int $id, int $clientUserId): bool {
-        $stmt = $this->db->prepare(
-            "DELETE FROM scope_requests WHERE id = :id AND requested_by = :uid AND status = 'pending'"
-        );
-        $stmt->execute([':id' => $id, ':uid' => $clientUserId]);
-        return $stmt->rowCount() > 0;
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT sr.attachment_file_id, pf.file_path
+                 FROM scope_requests sr
+                 LEFT JOIN project_files pf ON pf.id = sr.attachment_file_id
+                 WHERE sr.id = :id AND sr.requested_by = :uid AND sr.status = 'pending'
+                 FOR UPDATE"
+            );
+            $stmt->execute([':id' => $id, ':uid' => $clientUserId]);
+            $request = $stmt->fetch();
+            if (!$request) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $this->db->prepare("DELETE FROM scope_requests WHERE id = :id")->execute([':id' => $id]);
+            if ($request['attachment_file_id']) {
+                $this->db->prepare("DELETE FROM project_files WHERE id = :fid")
+                    ->execute([':fid' => $request['attachment_file_id']]);
+            }
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+
+        if (!empty($request['file_path'])) {
+            FileUpload::delete($request['file_path']);
+        }
+        return true;
     }
 
     // ── Internals ─────────────────────────────────────────────────────────────
-
-    /**
-     * Row-locks the request and its project, returning them only when the
-     * request is awaiting a decision and belongs to the given client user.
-     * Must be called inside a transaction.
-     */
-    private function lockForDecision(int $id, int $clientUserId): ?array {
-        $stmt = $this->db->prepare(
-            "SELECT sr.id, sr.project_id, sr.estimated_cost, sr.estimated_days, p.budget, p.deadline
-             FROM scope_requests sr
-             JOIN projects p ON p.id = sr.project_id
-             JOIN clients c  ON c.id = p.client_id
-             WHERE sr.id = :id
-               AND sr.status = 'estimated'
-               AND c.client_user_id = :uid
-             FOR UPDATE"
-        );
-        $stmt->execute([':id' => $id, ':uid' => $clientUserId]);
-        $row = $stmt->fetch();
-        return $row ?: null;
-    }
 
     private function logHistory(int $requestId, int $userId, string $action, ?string $comment): void {
         $this->db->prepare(
             "INSERT INTO scope_request_history (scope_request_id, user_id, action, comment)
              VALUES (:rid, :uid, :action, :comment)"
-        )->execute([':rid' => $requestId, ':uid' => $userId, ':action' => $action, ':comment' => $comment]);
+        )->execute([
+            ':rid'     => $requestId,
+            ':uid'     => $userId,
+            ':action'  => $action,
+            ':comment' => $comment !== null ? trim($comment) : null,
+        ]);
+    }
+
+    private function notify(int $userId, string $type, string $title, string $message, int $requestId): void {
+        $this->notifications->create($userId, $type, $title, $message,
+            'scope-guard/view?id=' . $requestId, 'scope_request', $requestId);
     }
 }

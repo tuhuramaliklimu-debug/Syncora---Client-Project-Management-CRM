@@ -370,3 +370,25 @@ phase 1 : Authentication
 - `app/views/scope_guard/`: `index.php` (stats, status tabs, project filter, search, pagination), `view.php` (request, estimate form/result, approve/reject panel with before→after budget & deadline, decision history timeline), `create.php`, `edit.php`, plus partials `_head.php`, `_flash.php`, `_form.php`.
 - `public/assets/css/scope_guard.css`: badges, table, pagination, estimate/decision panels, history timeline.
 - `routes/web.php` & `public/index.php`: registered `/scope-guard` routes and wired the model/controller.
+
+---
+
+## Phase 11: ScopeGuard Upgrade — Attachments, Review Page, Notifications (2026-12-02)
+
+### Database (`database/migrations/2026_12_02_scope_guard_upgrade.sql`, also folded into `syncora.sql`)
+- `scope_requests` += `reason`, `attachment_file_id` (FK `project_files`, reused for attachments), `reviewed_at`, `estimated_at`, `decided_at`, `decided_by` (FK `users`), `decision_comment`, and an approval snapshot `budget_before/after`, `deadline_before/after`; indexes on `created_at`, `attachment_file_id`, `decided_by`. `created_at` is the submission time.
+- New `notifications` table (Syncora had no notification system).
+- Additive and idempotent (`IF NOT EXISTS`); no data is dropped.
+
+### Workflow & security
+- Submit (client, own open project, optional attachment) → first open by the project freelancer logs `reviewed` → estimate sent / updated (freelancer or admin; cost ≥ 0, whole days 0–3650, at least one > 0, explanation required) → client approves or rejects on a dedicated review page → approval updates project budget + deadline, request status, snapshot, history and notification in one transaction under `SELECT … FOR UPDATE`; repeated approvals return 409 and change nothing.
+- Ownership and status are re-checked in SQL for every action; freelancers/admins cannot decide; clients cannot change estimates.
+- Attachments: extension + finfo MIME allow-list, 5 MB limit, random filenames, stored in `storage/uploads/` (denied by `storage/.htaccess`), downloaded only via `/scope-guard/attachment` after an access check.
+- Notifications on submit, estimate (sent/updated), approve and reject; topbar bell with unread count.
+
+### Frontend
+- Dashboard: stat cards, status tabs, search (request title, project, client name/company), project filter, newest/oldest sort, pagination, mobile card layout.
+- `public/assets/js/scope_guard.js`: Fetch submission with spinners, confirmation dialog, inline errors, live estimate impact preview.
+
+### Testing
+- End-to-end HTTP suite against a separate `syncora_test` database: 131 checks covering all 8 required scenarios plus validation, uploads, CSRF, withdraw/edit, filters, notifications and warning-free rendering — all passing.
