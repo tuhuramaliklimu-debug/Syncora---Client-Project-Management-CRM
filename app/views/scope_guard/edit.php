@@ -1,0 +1,61 @@
+<?php
+// app/views/scope_guard/edit.php — client edits a request that has not been estimated yet
+//
+// Provided by ScopeGuardController::edit()/update(): $request, $old, $errors
+
+$pageTitle = 'Edit Change Request';
+$requestId = (int)$request['id'];
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <?php require __DIR__ . '/_head.php'; ?>
+</head>
+<body>
+
+<div class="app-layout">
+    <?php require __DIR__ . '/../layouts/sidebar.php'; ?>
+
+    <div class="app-main">
+        <?php require __DIR__ . '/../layouts/topbar.php'; ?>
+
+        <main class="content-area">
+            <div class="module-header">
+                <div class="module-title-group">
+                    <a href="<?= Auth::base('scope-guard/view?id=' . $requestId) ?>" class="btn-secondary sg-back">
+                        <i class="bi bi-arrow-left"></i> Back to Request
+                    </a>
+                    <h1>Edit Change Request</h1>
+                    <p>
+                        Project: <strong><?= htmlspecialchars($request['project_title']) ?></strong>.
+                        You can edit this request until the freelancer sends an estimate.
+                    </p>
+                </div>
+            </div>
+
+            <div class="form-card" style="max-width:860px;">
+                <div class="form-card-header">
+                    <h2><i class="bi bi-pencil-square" style="color:var(--color-primary); margin-right:6px;"></i> Request Details</h2>
+                </div>
+
+                <form method="POST" action="<?= Auth::base('scope-guard/edit') ?>" class="form-card-body">
+                    <input type="hidden" name="csrf_token" value="<?= Auth::csrfToken() ?>">
+                    <input type="hidden" name="id" value="<?= $requestId ?>">
+
+                    <?php require __DIR__ . '/_form.php'; ?>
+
+                    <div class="form-footer">
+                        <a href="<?= Auth::base('scope-guard/view?id=' . $requestId) ?>" class="btn-secondary">Cancel</a>
+                        <button type="submit" class="btn-action-primary">
+                            <i class="bi bi-check-lg"></i>
+                            <span>Save Changes</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+</div>
+
+</body>
+</html>

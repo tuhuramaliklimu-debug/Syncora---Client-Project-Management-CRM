@@ -92,7 +92,18 @@ return [
     ['POST', '/milestones/delete',    'MilestoneController', 'delete'],
 
     // ── ScopeGuard ────────────────────────────────────────────────────────────
-    // (controllers to be built in Phase 6)
+    ['GET',  '/scope-guard',            'ScopeGuardController', 'index'],
+    ['GET',  '/scope-guard/create',     'ScopeGuardController', 'create'],
+    ['POST', '/scope-guard/create',     'ScopeGuardController', 'store'],
+    ['GET',  '/scope-guard/view',       'ScopeGuardController', 'view'],
+    ['GET',  '/scope-guard/view/{id}',  'ScopeGuardController', 'view'],
+    ['GET',  '/scope-guard/edit',       'ScopeGuardController', 'edit'],
+    ['GET',  '/scope-guard/edit/{id}',  'ScopeGuardController', 'edit'],
+    ['POST', '/scope-guard/edit',       'ScopeGuardController', 'update'],
+    ['POST', '/scope-guard/estimate',   'ScopeGuardController', 'estimate'],
+    ['POST', '/scope-guard/approve',    'ScopeGuardController', 'approve'],
+    ['POST', '/scope-guard/reject',     'ScopeGuardController', 'reject'],
+    ['POST', '/scope-guard/delete',     'ScopeGuardController', 'delete'],
 
     // ── Invoices ──────────────────────────────────────────────────────────────
     // (controllers to be built in Phase 6)

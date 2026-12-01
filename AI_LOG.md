@@ -352,3 +352,21 @@ phase 1 : Authentication
 
 
 
+
+---
+
+## Phase 10: ScopeGuard Change Request Module (2026-12-01)
+
+### Workflow
+1. Client submits a change request (title + description) on one of their active projects.
+2. Freelancer reviews the request.
+3. Freelancer sends an estimate: additional cost (৳), additional days, explanation. Can be revised until the client decides.
+4. Client approves or rejects the estimate (only the client linked to the project; freelancers/admins cannot decide on their behalf).
+5. On approval the project budget and deadline are updated in the same MySQL transaction as the status change and history entry. Rejection leaves the project untouched.
+
+### Created & Updated Components
+- `app/models/ScopeRequest.php`: role-scoped queries (admin / freelancer `p.user_id` / client `client_user_id`), stats, paginated filtered listing (10 per page), history, and workflow methods `create`, `updateRequest`, `saveEstimate`, `approve`, `reject`, `withdraw`. Status guards are enforced in SQL `WHERE` clauses; approve/reject lock the request and project with `SELECT ... FOR UPDATE`. `projectedChanges()` is shared by the approval preview and the actual update.
+- `app/controllers/ScopeGuardController.php`: client-only (`create`, `store`, `edit`, `update`, `approve`, `reject`, `delete`) and freelancer/admin-only (`estimate`) guards, CSRF on every POST, input validation.
+- `app/views/scope_guard/`: `index.php` (stats, status tabs, project filter, search, pagination), `view.php` (request, estimate form/result, approve/reject panel with before→after budget & deadline, decision history timeline), `create.php`, `edit.php`, plus partials `_head.php`, `_flash.php`, `_form.php`.
+- `public/assets/css/scope_guard.css`: badges, table, pagination, estimate/decision panels, history timeline.
+- `routes/web.php` & `public/index.php`: registered `/scope-guard` routes and wired the model/controller.
