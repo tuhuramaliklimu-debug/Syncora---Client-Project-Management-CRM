@@ -392,3 +392,29 @@ phase 1 : Authentication
 
 ### Testing
 - End-to-end HTTP suite against a separate `syncora_test` database: 131 checks covering all 8 required scenarios plus validation, uploads, CSRF, withdraw/edit, filters, notifications and warning-free rendering — all passing.
+
+---
+
+## Phase 12: Invoices & Payments Module (2026-12-03)
+
+### Database (`database/migrations/2026_12_03_invoices_upgrade.sql`, also folded into `syncora.sql`)
+- Reuses existing `invoices`, `invoice_items`, `payments`.
+- `invoices` += `tax_rate` (backfilled from tax/subtotal for older rows), `created_by` (FK users); index on `issue_date`.
+- `payments` += `recorded_by` (FK users). Additive and idempotent.
+
+### Behaviour
+- Freelancers create invoices on their own projects (client taken from the project), with line items, tax %, notes, issue/due dates; numbers are `INV-YYYY-NNNN` per issue year, generated under a range lock.
+- Totals calculated in integer cents (`app/helpers/Money.php`); the server recalculates everything on save.
+- Payments: full or partial, never above the outstanding balance (checked under `SELECT … FOR UPDATE`); invoice becomes Paid when fully received; payments can be removed (balance recalculated). Invoices with payments cannot be deleted; edits cannot reduce the total below the amount paid.
+- Status derived from amounts and due date (Unpaid / Partially Paid / Paid / Overdue) and re-synced on page load so the dashboard and client pages agree.
+- Clients see their own invoices read-only; admins read-only (PRD §4). Clients are notified when an invoice is issued and when a payment is recorded.
+- UI: stats, status tabs, search (number/project/client), client & project filters, sort, pagination, live line-item editor, printable invoice (Print / Save as PDF), payment history, mobile card layouts.
+
+### Shared refactors
+- `app/helpers/JsonResponder.php` (Fetch-or-redirect responses) used by ScopeGuard and Invoices.
+- `public/assets/js/forms.js` (Fetch submit, confirm dialog, spinners) and shared styles in `dashboard.css`; `app/views/layouts/flash.php`.
+- `Money` helper with `CURRENCY_SYMBOL` env setting (default ৳) used by both modules.
+
+### Testing
+- New end-to-end suite: 106 checks (validation, totals, numbering, access control per role, partial/full payments, over-payment, removal, edit/delete rules, overdue logic, filters, integration with client profile and dashboard) — all passing.
+- ScopeGuard regression suite re-run after the refactor: 131/131 passing.

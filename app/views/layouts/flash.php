@@ -1,5 +1,5 @@
 <?php
-// app/views/scope_guard/_flash.php — success / error flash alerts shared by ScopeGuard pages
+// app/views/layouts/flash.php — success / error flash alerts (shared partial)
 
 foreach (['success' => 'bi-check-circle-fill', 'error' => 'bi-exclamation-triangle-fill'] as $flashType => $flashIcon):
     $flashMessage = Auth::getFlash($flashType);

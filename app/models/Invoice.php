@@ -1,0 +1,553 @@
+<?php
+// app/models/Invoice.php — Invoices, line items and payments
+//
+// Money is calculated in integer cents (see Money) so totals are exact.
+// Every write runs in a transaction that locks the invoice row and re-checks,
+// in SQL, that the invoice belongs to the acting freelancer's project.
+
+require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/../helpers/Money.php';
+require_once __DIR__ . '/Notification.php';
+
+class Invoice {
+    private PDO $db;
+    private Notification $notifications;
+
+    public const STATUSES = [
+        'unpaid'         => 'Unpaid',
+        'partially_paid' => 'Partially Paid',
+        'paid'           => 'Paid',
+        'overdue'        => 'Overdue',
+    ];
+
+    public const SORTS = [
+        'newest'  => 'Newest first',
+        'oldest'  => 'Oldest first',
+        'due'     => 'Due date',
+        'amount'  => 'Highest amount',
+    ];
+
+    public const PAYMENT_METHODS = ['Bank Transfer', 'Cash', 'bKash', 'Nagad', 'Rocket', 'Card', 'Cheque', 'Other'];
+
+    public const PER_PAGE = 10;
+
+    /**
+     * Status derived from amounts and due date (PRD 5.8): fully paid → paid;
+     * past due with a balance → overdue; some payment → partially paid; else unpaid.
+     */
+    private const STATUS_SQL = "CASE
+        WHEN i.total_amount > 0 AND i.paid_amount >= i.total_amount THEN 'paid'
+        WHEN i.due_date < CURDATE() THEN 'overdue'
+        WHEN i.paid_amount > 0 THEN 'partially_paid'
+        ELSE 'unpaid' END";
+
+    public function __construct() {
+        $this->db = Database::connect();
+        $this->notifications = new Notification();
+    }
+
+    // ── Calculations ──────────────────────────────────────────────────────────
+
+    public static function isClientRole(string $role): bool {
+        return $role === 'client' || $role === 'customer';
+    }
+
+    public static function computeStatus(int $totalCents, int $paidCents, string $dueDate): string {
+        return match (true) {
+            $totalCents > 0 && $paidCents >= $totalCents => 'paid',
+            $dueDate < date('Y-m-d')                     => 'overdue',
+            $paidCents > 0                               => 'partially_paid',
+            default                                      => 'unpaid',
+        };
+    }
+
+    /**
+     * @param array $items  [['description' => string, 'quantity' => float, 'unit_price' => float], ...]
+     * @return array{items: array, subtotal: int, tax: int, total: int}  amounts in cents
+     */
+    public static function calculateTotals(array $items, float $taxRate): array {
+        $lines    = [];
+        $subtotal = 0;
+        foreach ($items as $item) {
+            $qtyHundredths = Money::toCents($item['quantity']);
+            $priceCents    = Money::toCents($item['unit_price']);
+            $lineCents     = (int)round($qtyHundredths * $priceCents / 100);
+            $subtotal     += $lineCents;
+            $lines[] = $item + ['total_cents' => $lineCents];
+        }
+        $tax = (int)round($subtotal * Money::toCents($taxRate) / 10000);
+
+        return ['items' => $lines, 'subtotal' => $subtotal, 'tax' => $tax, 'total' => $subtotal + $tax];
+    }
+
+    // ── Queries ───────────────────────────────────────────────────────────────
+
+    /**
+     * Expects projects aliased `p` and clients aliased `c`.
+     */
+    private function scopeCondition(int $userId, string $role): array {
+        if ($role === 'admin') {
+            return ['1=1', []];
+        }
+        if (self::isClientRole($role)) {
+            return ['c.client_user_id = :scope_uid', [':scope_uid' => $userId]];
+        }
+        return ['p.user_id = :scope_uid', [':scope_uid' => $userId]];
+    }
+
+    /**
+     * Re-derive stored statuses (e.g. an invoice whose due date just passed
+     * becomes overdue) so every page and the dashboard agree.
+     */
+    public function refreshStatuses(): void {
+        $this->db->exec("UPDATE invoices i SET i.status = " . self::STATUS_SQL . " WHERE i.status <> " . self::STATUS_SQL);
+    }
+
+    public function getStats(int $userId, string $role): array {
+        [$where, $params] = $this->scopeCondition($userId, $role);
+
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*) AS total,
+                    SUM(i.status = 'unpaid')         AS unpaid,
+                    SUM(i.status = 'partially_paid') AS partially_paid,
+                    SUM(i.status = 'paid')           AS paid,
+                    SUM(i.status = 'overdue')        AS overdue,
+                    COALESCE(SUM(i.total_amount), 0)                 AS invoiced,
+                    COALESCE(SUM(i.paid_amount), 0)                  AS collected,
+                    COALESCE(SUM(i.total_amount - i.paid_amount), 0) AS outstanding,
+                    COALESCE(SUM(CASE WHEN i.status = 'overdue' THEN i.total_amount - i.paid_amount END), 0) AS overdue_amount
+             FROM invoices i
+             JOIN projects p ON p.id = i.project_id
+             JOIN clients c  ON c.id = i.client_id
+             WHERE $where"
+        );
+        $stmt->execute($params);
+        $row = $stmt->fetch() ?: [];
+
+        $stats = [];
+        foreach (['total', 'unpaid', 'partially_paid', 'paid', 'overdue'] as $k) {
+            $stats[$k] = (int)($row[$k] ?? 0);
+        }
+        foreach (['invoiced', 'collected', 'outstanding', 'overdue_amount'] as $k) {
+            $stats[$k] = (float)($row[$k] ?? 0);
+        }
+        return $stats;
+    }
+
+    /**
+     * Paginated, filtered listing. Returns ['rows' => [...], 'total' => int].
+     */
+    public function getAll(int $userId, string $role, array $filters, int $page = 1): array {
+        [$scopeWhere, $params] = $this->scopeCondition($userId, $role);
+        $conditions = [$scopeWhere];
+
+        if (!empty($filters['status']) && isset(self::STATUSES[$filters['status']])) {
+            $conditions[] = 'i.status = :status';
+            $params[':status'] = $filters['status'];
+        }
+        if (!empty($filters['client_id'])) {
+            $conditions[] = 'i.client_id = :client_id';
+            $params[':client_id'] = (int)$filters['client_id'];
+        }
+        if (!empty($filters['project_id'])) {
+            $conditions[] = 'i.project_id = :project_id';
+            $params[':project_id'] = (int)$filters['project_id'];
+        }
+        if (($filters['search'] ?? '') !== '') {
+            $conditions[] = '(i.invoice_number LIKE :s1 OR p.title LIKE :s2 OR c.name LIKE :s3 OR c.company_name LIKE :s4)';
+            $term = '%' . addcslashes($filters['search'], '%_\\') . '%';
+            $params += [':s1' => $term, ':s2' => $term, ':s3' => $term, ':s4' => $term];
+        }
+
+        $from = "FROM invoices i
+                 JOIN projects p ON p.id = i.project_id
+                 JOIN clients c  ON c.id = i.client_id
+                 WHERE " . implode(' AND ', $conditions);
+
+        $count = $this->db->prepare("SELECT COUNT(*) $from");
+        $count->execute($params);
+        $total = (int)$count->fetchColumn();
+
+        $order = match ($filters['sort'] ?? 'newest') {
+            'oldest' => 'i.issue_date ASC, i.id ASC',
+            'due'    => 'i.due_date ASC, i.id ASC',
+            'amount' => 'i.total_amount DESC, i.id DESC',
+            default  => 'i.issue_date DESC, i.id DESC',
+        };
+        $offset = (max(1, $page) - 1) * self::PER_PAGE;
+
+        $stmt = $this->db->prepare(
+            "SELECT i.id, i.invoice_number, i.project_id, i.client_id, i.issue_date, i.due_date,
+                    i.total_amount, i.paid_amount, i.status,
+                    (i.total_amount - i.paid_amount) AS balance,
+                    p.title AS project_title, c.name AS client_name, c.company_name AS client_company
+             $from
+             ORDER BY $order
+             LIMIT " . self::PER_PAGE . " OFFSET $offset"
+        );
+        $stmt->execute($params);
+
+        return ['rows' => $stmt->fetchAll(), 'total' => $total];
+    }
+
+    public function findById(int $id, int $userId, string $role): ?array {
+        [$scopeWhere, $params] = $this->scopeCondition($userId, $role);
+        $params[':id'] = $id;
+
+        $stmt = $this->db->prepare(
+            "SELECT i.*,
+                    (i.total_amount - i.paid_amount) AS balance,
+                    p.title   AS project_title,
+                    p.user_id AS freelancer_id,
+                    c.name AS client_name, c.company_name AS client_company, c.email AS client_email,
+                    c.phone AS client_phone, c.address AS client_address, c.client_user_id,
+                    fl.name AS freelancer_name, fl.email AS freelancer_email, fl.phone AS freelancer_phone
+             FROM invoices i
+             JOIN projects p ON p.id = i.project_id
+             JOIN clients c  ON c.id = i.client_id
+             JOIN users fl   ON fl.id = p.user_id
+             WHERE i.id = :id AND $scopeWhere
+             LIMIT 1"
+        );
+        $stmt->execute($params);
+        return $stmt->fetch() ?: null;
+    }
+
+    public function getItems(int $invoiceId): array {
+        $stmt = $this->db->prepare("SELECT * FROM invoice_items WHERE invoice_id = :id ORDER BY id ASC");
+        $stmt->execute([':id' => $invoiceId]);
+        return $stmt->fetchAll();
+    }
+
+    public function getPayments(int $invoiceId): array {
+        $stmt = $this->db->prepare(
+            "SELECT pay.*, u.name AS recorded_by_name
+             FROM payments pay
+             LEFT JOIN users u ON u.id = pay.recorded_by
+             WHERE pay.invoice_id = :id
+             ORDER BY pay.payment_date DESC, pay.id DESC"
+        );
+        $stmt->execute([':id' => $invoiceId]);
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * The freelancer's projects an invoice can be raised against, with billing totals.
+     */
+    public function getBillableProjects(int $userId): array {
+        $stmt = $this->db->prepare(
+            "SELECT p.id, p.title, p.budget, p.client_id, c.name AS client_name,
+                    COALESCE((SELECT SUM(i.total_amount) FROM invoices i WHERE i.project_id = p.id), 0) AS invoiced
+             FROM projects p
+             JOIN clients c ON c.id = p.client_id
+             WHERE p.user_id = :uid
+             ORDER BY p.title ASC"
+        );
+        $stmt->execute([':uid' => $userId]);
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Clients and projects that have invoices visible to the user (for filters).
+     */
+    public function getFilterOptions(int $userId, string $role): array {
+        [$where, $params] = $this->scopeCondition($userId, $role);
+        $base = "FROM invoices i JOIN projects p ON p.id = i.project_id JOIN clients c ON c.id = i.client_id WHERE $where";
+
+        $clients = $this->db->prepare("SELECT DISTINCT c.id, c.name $base ORDER BY c.name");
+        $clients->execute($params);
+        $projects = $this->db->prepare("SELECT DISTINCT p.id, p.title $base ORDER BY p.title");
+        $projects->execute($params);
+
+        return ['clients' => $clients->fetchAll(), 'projects' => $projects->fetchAll()];
+    }
+
+    // ── Writes ────────────────────────────────────────────────────────────────
+
+    /**
+     * Create an invoice on one of the freelancer's projects.
+     * Returns the new id, or null when the project is not theirs.
+     */
+    public function create(int $userId, int $projectId, array $data, array $items): ?int {
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT p.id, p.client_id, p.title, c.client_user_id
+                 FROM projects p JOIN clients c ON c.id = p.client_id
+                 WHERE p.id = :pid AND p.user_id = :uid"
+            );
+            $stmt->execute([':pid' => $projectId, ':uid' => $userId]);
+            $project = $stmt->fetch();
+            if (!$project) {
+                $this->db->rollBack();
+                return null;
+            }
+
+            $totals = self::calculateTotals($items, $data['tax_rate']);
+            $number = $this->nextInvoiceNumber($data['issue_date']);
+
+            $this->db->prepare(
+                "INSERT INTO invoices (project_id, client_id, invoice_number, issue_date, due_date,
+                                       subtotal, tax_rate, tax, total_amount, paid_amount, status, notes, created_by)
+                 VALUES (:pid, :cid, :num, :issue, :due, :subtotal, :rate, :tax, :total, 0, :status, :notes, :uid)"
+            )->execute([
+                ':pid'      => $projectId,
+                ':cid'      => $project['client_id'],
+                ':num'      => $number,
+                ':issue'    => $data['issue_date'],
+                ':due'      => $data['due_date'],
+                ':subtotal' => Money::fromCents($totals['subtotal']),
+                ':rate'     => $data['tax_rate'],
+                ':tax'      => Money::fromCents($totals['tax']),
+                ':total'    => Money::fromCents($totals['total']),
+                ':status'   => self::computeStatus($totals['total'], 0, $data['due_date']),
+                ':notes'    => $data['notes'] !== '' ? $data['notes'] : null,
+                ':uid'      => $userId,
+            ]);
+            $id = (int)$this->db->lastInsertId();
+
+            $this->insertItems($id, $totals['items']);
+
+            if ($project['client_user_id']) {
+                $this->notifications->create((int)$project['client_user_id'], 'invoice_issued',
+                    "New invoice $number",
+                    sprintf('%s for %s, due %s.', Money::format(Money::fromCents($totals['total'])),
+                        $project['title'], date('M j, Y', strtotime($data['due_date']))),
+                    'invoices/view?id=' . $id, 'invoice', $id);
+            }
+
+            $this->db->commit();
+            return $id;
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Update dates, tax, notes and line items.
+     * @return string 'ok' | 'not_found' | 'below_paid'
+     */
+    public function update(int $id, int $userId, array $data, array $items): string {
+        $this->db->beginTransaction();
+        try {
+            $invoice = $this->lockOwned($id, $userId);
+            if (!$invoice) {
+                $this->db->rollBack();
+                return 'not_found';
+            }
+
+            $totals = self::calculateTotals($items, $data['tax_rate']);
+            $paid   = Money::toCents($invoice['paid_amount']);
+            if ($totals['total'] < $paid) {
+                $this->db->rollBack();
+                return 'below_paid';
+            }
+
+            $this->db->prepare(
+                "UPDATE invoices
+                 SET issue_date = :issue, due_date = :due, subtotal = :subtotal, tax_rate = :rate, tax = :tax,
+                     total_amount = :total, status = :status, notes = :notes
+                 WHERE id = :id"
+            )->execute([
+                ':issue'    => $data['issue_date'],
+                ':due'      => $data['due_date'],
+                ':subtotal' => Money::fromCents($totals['subtotal']),
+                ':rate'     => $data['tax_rate'],
+                ':tax'      => Money::fromCents($totals['tax']),
+                ':total'    => Money::fromCents($totals['total']),
+                ':status'   => self::computeStatus($totals['total'], $paid, $data['due_date']),
+                ':notes'    => $data['notes'] !== '' ? $data['notes'] : null,
+                ':id'       => $id,
+            ]);
+
+            $this->db->prepare("DELETE FROM invoice_items WHERE invoice_id = :id")->execute([':id' => $id]);
+            $this->insertItems($id, $totals['items']);
+
+            $this->db->commit();
+            return 'ok';
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Delete an invoice that has no payments recorded.
+     * @return string 'ok' | 'not_found' | 'has_payments'
+     */
+    public function delete(int $id, int $userId): string {
+        $this->db->beginTransaction();
+        try {
+            if (!$this->lockOwned($id, $userId)) {
+                $this->db->rollBack();
+                return 'not_found';
+            }
+            $count = $this->db->prepare("SELECT COUNT(*) FROM payments WHERE invoice_id = :id");
+            $count->execute([':id' => $id]);
+            if ((int)$count->fetchColumn() > 0) {
+                $this->db->rollBack();
+                return 'has_payments';
+            }
+
+            $this->db->prepare("DELETE FROM invoices WHERE id = :id")->execute([':id' => $id]); // items cascade
+            $this->db->commit();
+            return 'ok';
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Record a full or partial payment. The amount may not exceed the
+     * outstanding balance, checked under a row lock.
+     * @return string 'ok' | 'not_found' | 'already_paid' | 'exceeds'
+     */
+    public function recordPayment(int $id, int $userId, int $amountCents, array $data): string {
+        $this->db->beginTransaction();
+        try {
+            $invoice = $this->lockOwned($id, $userId);
+            if (!$invoice) {
+                $this->db->rollBack();
+                return 'not_found';
+            }
+
+            $total   = Money::toCents($invoice['total_amount']);
+            $paid    = Money::toCents($invoice['paid_amount']);
+            $balance = $total - $paid;
+            if ($balance <= 0) {
+                $this->db->rollBack();
+                return 'already_paid';
+            }
+            if ($amountCents > $balance) {
+                $this->db->rollBack();
+                return 'exceeds';
+            }
+
+            $this->db->prepare(
+                "INSERT INTO payments (invoice_id, amount, payment_date, payment_method, transaction_reference, notes, recorded_by)
+                 VALUES (:id, :amount, :date, :method, :ref, :notes, :uid)"
+            )->execute([
+                ':id'     => $id,
+                ':amount' => Money::fromCents($amountCents),
+                ':date'   => $data['payment_date'],
+                ':method' => $data['payment_method'],
+                ':ref'    => $data['reference'] !== '' ? $data['reference'] : null,
+                ':notes'  => $data['notes'] !== '' ? $data['notes'] : null,
+                ':uid'    => $userId,
+            ]);
+
+            $newPaid = $paid + $amountCents;
+            $status  = self::computeStatus($total, $newPaid, $invoice['due_date']);
+            $this->db->prepare("UPDATE invoices SET paid_amount = :paid, status = :status WHERE id = :id")
+                ->execute([':paid' => Money::fromCents($newPaid), ':status' => $status, ':id' => $id]);
+
+            if ($invoice['client_user_id']) {
+                $this->notifications->create((int)$invoice['client_user_id'], 'invoice_payment',
+                    "Payment received for {$invoice['invoice_number']}",
+                    sprintf('%s received. %s', Money::format(Money::fromCents($amountCents)),
+                        $status === 'paid' ? 'The invoice is fully paid.'
+                            : 'Balance due: ' . Money::format(Money::fromCents($total - $newPaid)) . '.'),
+                    'invoices/view?id=' . $id, 'invoice', $id);
+            }
+
+            $this->db->commit();
+            return 'ok';
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Remove a mistaken payment and recalculate the invoice.
+     * Returns the invoice id, or null when the payment is not the freelancer's.
+     */
+    public function deletePayment(int $paymentId, int $userId): ?int {
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT pay.invoice_id FROM payments pay
+                 JOIN invoices i ON i.id = pay.invoice_id
+                 JOIN projects p ON p.id = i.project_id
+                 WHERE pay.id = :pid AND p.user_id = :uid"
+            );
+            $stmt->execute([':pid' => $paymentId, ':uid' => $userId]);
+            $invoiceId = (int)$stmt->fetchColumn();
+            $invoice   = $invoiceId ? $this->lockOwned($invoiceId, $userId) : null;
+            if (!$invoice) {
+                $this->db->rollBack();
+                return null;
+            }
+
+            $this->db->prepare("DELETE FROM payments WHERE id = :id")->execute([':id' => $paymentId]);
+
+            $sum = $this->db->prepare("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE invoice_id = :id");
+            $sum->execute([':id' => $invoiceId]);
+            $paid   = Money::toCents($sum->fetchColumn());
+            $status = self::computeStatus(Money::toCents($invoice['total_amount']), $paid, $invoice['due_date']);
+
+            $this->db->prepare("UPDATE invoices SET paid_amount = :paid, status = :status WHERE id = :id")
+                ->execute([':paid' => Money::fromCents($paid), ':status' => $status, ':id' => $invoiceId]);
+
+            $this->db->commit();
+            return $invoiceId;
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    // ── Internals ─────────────────────────────────────────────────────────────
+
+    /**
+     * Lock an invoice belonging to the freelancer's project. Call inside a transaction.
+     */
+    private function lockOwned(int $id, int $userId): ?array {
+        $stmt = $this->db->prepare(
+            "SELECT i.id, i.invoice_number, i.total_amount, i.paid_amount, i.due_date, c.client_user_id
+             FROM invoices i
+             JOIN projects p ON p.id = i.project_id
+             JOIN clients c  ON c.id = i.client_id
+             WHERE i.id = :id AND p.user_id = :uid
+             FOR UPDATE"
+        );
+        $stmt->execute([':id' => $id, ':uid' => $userId]);
+        return $stmt->fetch() ?: null;
+    }
+
+    /**
+     * Next INV-YYYY-NNNN number. The range lock serialises concurrent creators;
+     * the UNIQUE index on invoice_number is the final guarantee.
+     */
+    private function nextInvoiceNumber(string $issueDate): string {
+        $prefix = 'INV-' . substr($issueDate, 0, 4) . '-';
+        $stmt = $this->db->prepare(
+            "SELECT invoice_number FROM invoices
+             WHERE invoice_number LIKE :prefix
+             ORDER BY LENGTH(invoice_number) DESC, invoice_number DESC
+             LIMIT 1 FOR UPDATE"
+        );
+        $stmt->execute([':prefix' => $prefix . '%']);
+        $last = (string)$stmt->fetchColumn();
+        $next = $last !== '' ? (int)substr($last, strlen($prefix)) + 1 : 1;
+        return $prefix . str_pad((string)$next, 4, '0', STR_PAD_LEFT);
+    }
+
+    private function insertItems(int $invoiceId, array $lines): void {
+        $stmt = $this->db->prepare(
+            "INSERT INTO invoice_items (invoice_id, description, quantity, unit_price, total)
+             VALUES (:id, :description, :quantity, :unit_price, :total)"
+        );
+        foreach ($lines as $line) {
+            $stmt->execute([
+                ':id'          => $invoiceId,
+                ':description' => $line['description'],
+                ':quantity'    => $line['quantity'],
+                ':unit_price'  => $line['unit_price'],
+                ':total'       => Money::fromCents($line['total_cents']),
+            ]);
+        }
+    }
+}
