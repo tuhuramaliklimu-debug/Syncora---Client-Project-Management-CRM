@@ -26,19 +26,31 @@ $formatDateTime = fn(?string $d): string => $d ? date('M j, Y g:i a', strtotime(
         <main class="content-area">
             <?php require __DIR__ . '/../layouts/flash.php'; ?>
 
-            <div class="module-header">
-                <div class="module-title-group">
-                    <a href="<?= Auth::base('scope-guard/view?id=' . $requestId) ?>" class="btn-secondary sg-back">
-                        <i class="bi bi-arrow-left"></i> Request Details
-                    </a>
-                    <h1>Review Estimate</h1>
-                    <p>
-                        <strong><?= htmlspecialchars($request['title']) ?></strong> on
-                        <?= htmlspecialchars($request['project_title']) ?>.
-                        <?= htmlspecialchars($request['freelancer_name']) ?> has estimated the extra cost and time below.
-                    </p>
-                </div>
+            <div class="sg-toolbar-links">
+                <a href="<?= Auth::base('scope-guard/view?id=' . $requestId) ?>" class="btn-secondary sg-back">
+                    <i class="bi bi-arrow-left"></i> Request Details
+                </a>
             </div>
+
+            <section class="sg-hero sg-hero-detail">
+                <div class="sg-hero-top">
+                    <div class="sg-hero-copy">
+                        <span class="sg-eyebrow"><i class="bi bi-clipboard-check"></i> Your decision is needed</span>
+                        <h1>Review Estimate</h1>
+                        <p>
+                            <strong><?= htmlspecialchars($request['title']) ?></strong> on
+                            <?= htmlspecialchars($request['project_title']) ?>.
+                            <?= htmlspecialchars($request['freelancer_name']) ?> has estimated the extra cost and time below.
+                        </p>
+                    </div>
+                    <div class="sg-impact">
+                        <span class="sg-impact-label">If you approve</span>
+                        <strong class="sg-impact-value">+<?= ScopeRequest::formatMoney($cost) ?></strong>
+                        <span class="sg-impact-sub"><i class="bi bi-calendar-plus"></i> +<?= $days ?> day<?= $days === 1 ? '' : 's' ?> on the deadline</span>
+                    </div>
+                </div>
+                <?php require __DIR__ . '/_track.php'; ?>
+            </section>
 
             <div class="sg-review-grid">
                 <div class="sg-column">

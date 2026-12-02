@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="<?= Auth::base('assets/css/dashboard.css') ?>">
 <link rel="stylesheet" href="<?= Auth::base('assets/css/clients.css') ?>">
 <link rel="stylesheet" href="<?= Auth::base('assets/css/projects.css') ?>">
-<link rel="stylesheet" href="<?= Auth::base('assets/css/scope_guard.css') ?>">
+<?php /* ?v=mtime: a changed file gets a new URL, so browsers never keep a stale copy */ ?>
+<link rel="stylesheet" href="<?= Auth::base('assets/css/scope_guard.css') ?>?v=<?= filemtime(ROOT . '/public/assets/css/scope_guard.css') ?>">
 <script src="<?= Auth::base('assets/js/forms.js') ?>" defer></script>
 <script src="<?= Auth::base('assets/js/scope_guard.js') ?>" defer></script>

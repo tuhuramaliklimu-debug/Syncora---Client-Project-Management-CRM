@@ -460,3 +460,14 @@ phase 1 : Authentication
 - New end-to-end suite: 44 checks (screen totals vs seeded sums, date boundaries, validation errors, per-role scoping, guessed ids, CSV content/headers, CSV injection, HTML escaping) — all passing.
 - Files (111/111), ScopeGuard (131/131) and Invoices (106/106) suites re-run: passing.
 - Known difference: the dashboard revenue chart sums `paid_amount` by invoice issue date; Reports count collections by payment date.
+
+---
+
+## Phase 15: ScopeGuard Visual Redesign (2026-12-03)
+
+- Views and `scope_guard.css` only; routes, forms, CSRF, permissions and data unchanged.
+- Light hero (cream-to-blue wash in the app palette) on every ScopeGuard page; a first dark "caution-tape" version was replaced at the user's request. List: approved-scope total, the four statuses as linked stations on a workflow rail (these replace the duplicate status tabs), and status-railed request rows with cost/time "delta stamps".
+- New `_track.php`: the 5-step progress track on view, review and edit (current step worded as in progress; rejected requests show ✕ and "Project unchanged").
+- Create page gets a "What happens next" panel; edit page now shows flash messages (it previously did not include them).
+- Fixed: broken stat-card layout on the list; doubled card gaps on detail pages. AA contrast on primary/approve buttons on these pages; reduced-motion respected.
+- Design scored by a separate reviewer agent on screenshots (round 2: 7.65/10, pass mark 7.5). ScopeGuard e2e suite: 131/131.

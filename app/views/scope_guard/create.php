@@ -21,15 +21,19 @@ $pageTitle = 'New Change Request';
         <main class="content-area">
             <?php require __DIR__ . '/../layouts/flash.php'; ?>
 
-            <div class="module-header">
-                <div class="module-title-group">
-                    <a href="<?= Auth::base('scope-guard') ?>" class="btn-secondary sg-back">
-                        <i class="bi bi-arrow-left"></i> Back to ScopeGuard
-                    </a>
+            <div class="sg-toolbar-links">
+                <a href="<?= Auth::base('scope-guard') ?>" class="btn-secondary sg-back">
+                    <i class="bi bi-arrow-left"></i> Back to ScopeGuard
+                </a>
+            </div>
+
+            <section class="sg-hero sg-hero-compact">
+                <div class="sg-hero-copy">
+                    <span class="sg-eyebrow"><i class="bi bi-shield-plus"></i> Step 1 of 5</span>
                     <h1>New Change Request</h1>
                     <p>Describe the additional work. Your freelancer will reply with the extra cost and time, and nothing on the project changes until you approve it.</p>
                 </div>
-            </div>
+            </section>
 
             <?php if (!$projects): ?>
                 <div class="sg-empty">
@@ -39,10 +43,11 @@ $pageTitle = 'New Change Request';
                     <a href="<?= Auth::base('scope-guard') ?>" class="btn-secondary">Back to ScopeGuard</a>
                 </div>
             <?php else: ?>
-                <div class="form-card" style="max-width:860px;">
+                <div class="sg-form-layout">
+                <div class="form-card sg-form-card">
                     <div class="form-card-header">
-                        <h2><i class="bi bi-shield-plus" style="color:var(--color-primary); margin-right:6px;"></i> Request Details</h2>
-                        <span style="font-size:0.8rem; color:var(--color-muted);">Fields marked <span class="required-star">*</span> are required</span>
+                        <h2><i class="bi bi-shield-plus"></i> Request Details</h2>
+                        <span class="sg-muted">Fields marked <span class="required-star">*</span> are required</span>
                     </div>
 
                     <form method="POST" action="<?= Auth::base('scope-guard/create') ?>" enctype="multipart/form-data"
@@ -88,6 +93,18 @@ $pageTitle = 'New Change Request';
                             </button>
                         </div>
                     </form>
+                </div>
+
+                <aside class="sg-next" aria-labelledby="sgNextTitle">
+                    <h2 id="sgNextTitle"><i class="bi bi-signpost-split"></i> What happens next</h2>
+                    <ol>
+                        <li><strong>Your freelancer reviews it</strong><span>You'll see when they open the request.</span></li>
+                        <li><strong>They estimate cost &amp; time</strong><span>With an explanation of the extra work.</span></li>
+                        <li><strong>You approve or reject</strong><span>You're notified as soon as the estimate arrives.</span></li>
+                        <li><strong>The project updates</strong><span>Budget and deadline change only if you approve.</span></li>
+                    </ol>
+                    <p class="sg-next-note"><i class="bi bi-shield-check"></i> Until then, the project's budget and deadline stay exactly as agreed.</p>
+                </aside>
                 </div>
             <?php endif; ?>
         </main>

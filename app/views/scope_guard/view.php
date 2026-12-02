@@ -45,24 +45,23 @@ $formatBytes    = fn(int $b): string => $b >= 1048576 ? round($b / 1048576, 1) .
             </div>
 
             <!-- Hero -->
-            <div class="client-hero-card">
-                <div class="client-hero-info">
-                    <div class="client-hero-avatar sg-hero-avatar"><i class="bi bi-shield-check"></i></div>
-                    <div class="client-hero-meta">
-                        <div class="sg-muted" style="margin-bottom:0.25rem;">
+            <section class="sg-hero sg-hero-detail">
+                <div class="sg-hero-top">
+                    <div class="sg-hero-copy">
+                        <span class="sg-eyebrow">
+                            <i class="bi bi-folder2-open"></i>
                             <?= htmlspecialchars($request['project_title']) ?> · Client: <?= htmlspecialchars($request['client_name']) ?>
-                        </div>
+                        </span>
                         <h1><?= htmlspecialchars($request['title']) ?></h1>
-                        <div class="client-hero-tags">
+                        <div class="sg-hero-tags">
                             <span class="sg-badge sg-badge-<?= htmlspecialchars($status) ?>">
                                 <?= ScopeRequest::STATUSES[$status] ?? htmlspecialchars($status) ?>
                             </span>
-                            <span class="sg-muted">Request #<?= $requestId ?> · Submitted <?= $formatDateTime($request['created_at']) ?></span>
+                            <span>Request #<?= $requestId ?> · Submitted <?= $formatDateTime($request['created_at']) ?></span>
                         </div>
                     </div>
-                </div>
 
-                <div class="module-actions">
+                <div class="module-actions sg-hero-actions"<?= $canDecide || $canEdit ? '' : ' hidden' ?>>
                     <?php if ($canDecide): ?>
                         <a href="<?= Auth::base('scope-guard/review?id=' . $requestId) ?>" class="btn-action-primary">
                             <i class="bi bi-clipboard-check"></i> <span>Review Estimate</span>
@@ -83,7 +82,9 @@ $formatBytes    = fn(int $b): string => $b >= 1048576 ? round($b / 1048576, 1) .
                         </form>
                     <?php endif; ?>
                 </div>
-            </div>
+                </div>
+                <?php require __DIR__ . '/_track.php'; ?>
+            </section>
 
             <?php if ($canDecide): ?>
                 <div class="sg-notice sg-notice-action">

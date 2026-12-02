@@ -25,7 +25,7 @@ $hasFilters = $search !== '' || $status !== '' || $projectId > 0;
 $statCards = [
     'pending'   => ['bi-hourglass-split', $isClient ? 'Waiting for an estimate' : 'Need your estimate'],
     'estimated' => ['bi-calculator',      $isClient ? 'Need your decision' : 'Waiting on the client'],
-    'approved'  => ['bi-check2-circle',   '+' . ScopeRequest::formatMoney($stats['approved_cost']) . ' · +' . number_format($stats['approved_days']) . ' days'],
+    'approved'  => ['bi-check2-circle',   'Budget & deadline updated'],
     'rejected'  => ['bi-x-circle',        'Project left unchanged'],
 ];
 ?>
@@ -45,57 +45,56 @@ $statCards = [
         <main class="content-area">
             <?php require __DIR__ . '/../layouts/flash.php'; ?>
 
-            <div class="module-header">
-                <div class="module-title-group">
-                    <h1>ScopeGuard</h1>
-                    <p>
-                        <?= $isClient
-                            ? 'Request additional features and approve the extra cost and time before any work starts.'
-                            : 'Review client change requests and send cost and time estimates for their approval.' ?>
-                    </p>
+            <section class="sg-hero" aria-labelledby="sgTitle">
+                <div class="sg-hero-top">
+                    <div class="sg-hero-copy">
+                        <span class="sg-eyebrow"><i class="bi bi-shield-check"></i> Scope protection</span>
+                        <h1 id="sgTitle">ScopeGuard</h1>
+                        <p>
+                            <?= $isClient
+                                ? 'Request additional features and approve the extra cost and time before any work starts.'
+                                : 'Review client change requests and send cost and time estimates for their approval.' ?>
+                        </p>
+                        <?php if ($isClient): ?>
+                            <a href="<?= Auth::base('scope-guard/create' . ($projectId ? '?project_id=' . $projectId : '')) ?>" class="btn-action-primary sg-hero-cta">
+                                <i class="bi bi-plus-lg"></i>
+                                <span>New Change Request</span>
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                    <div class="sg-impact">
+                        <span class="sg-impact-label">Approved scope added</span>
+                        <strong class="sg-impact-value">+<?= ScopeRequest::formatMoney($stats['approved_cost']) ?></strong>
+                        <span class="sg-impact-sub">
+                            <i class="bi bi-calendar-plus"></i> +<?= number_format($stats['approved_days']) ?> days
+                            · <?= number_format($stats['approved']) ?> approved change<?= (int)$stats['approved'] === 1 ? '' : 's' ?>
+                        </span>
+                    </div>
                 </div>
-                <?php if ($isClient): ?>
-                <div class="module-actions">
-                    <a href="<?= Auth::base('scope-guard/create' . ($projectId ? '?project_id=' . $projectId : '')) ?>" class="btn-action-primary">
-                        <i class="bi bi-plus-lg"></i>
-                        <span>New Change Request</span>
-                    </a>
-                </div>
-                <?php endif; ?>
-            </div>
 
-            <ol class="sg-steps" aria-label="How ScopeGuard works">
-                <li><span>1</span> Client submits request</li>
-                <li><span>2</span> Freelancer reviews</li>
-                <li><span>3</span> Freelancer estimates cost &amp; time</li>
-                <li><span>4</span> Client approves or rejects</li>
-                <li><span>5</span> Project budget &amp; deadline updated</li>
-            </ol>
-
-            <div class="stats-grid sg-stats">
-                <?php foreach ($statCards as $key => [$icon, $sub]): ?>
-                    <a href="<?= $filterUrl(['status' => $key]) ?>" class="stat-card sg-stat-link <?= $status === $key ? 'sg-stat-active' : '' ?>">
-                        <div class="stat-card-icon sg-icon-<?= $key ?>"><i class="bi <?= $icon ?>"></i></div>
-                        <div class="stat-card-info">
+                <nav class="sg-rail" aria-label="Requests by stage">
+                    <?php $railSteps = ['pending' => 'Steps 1–2', 'estimated' => 'Steps 3–4', 'approved' => 'Step 5 · approved', 'rejected' => 'Step 5 · rejected']; ?>
+                    <?php foreach ($statCards as $key => [$icon, $sub]): ?>
+                        <a href="<?= $filterUrl(['status' => $key]) ?>" class="sg-station sg-station-<?= $key ?> <?= $status === $key ? 'is-active' : '' ?>"
+                           <?= $status === $key ? 'aria-current="page"' : '' ?>>
+                            <span class="sg-node"><i class="bi <?= $icon ?>"></i></span>
+                            <span class="sg-station-step"><?= $railSteps[$key] ?></span>
                             <span class="stat-label"><?= ScopeRequest::STATUSES[$key] ?></span>
                             <h3 class="stat-value"><?= number_format($stats[$key]) ?></h3>
-                            <span class="stat-sub"><?= htmlspecialchars($sub) ?></span>
-                        </div>
-                    </a>
-                <?php endforeach; ?>
-            </div>
-
-            <div class="toolbar-card sg-toolbar">
-                <nav class="filter-tabs" aria-label="Filter by status">
-                    <a href="<?= $filterUrl(['status' => '']) ?>" class="filter-tab <?= $status === '' ? 'active' : '' ?>">
-                        All <span class="tab-badge"><?= $stats['total'] ?></span>
-                    </a>
-                    <?php foreach (ScopeRequest::STATUSES as $key => $label): ?>
-                        <a href="<?= $filterUrl(['status' => $key]) ?>" class="filter-tab <?= $status === $key ? 'active' : '' ?>">
-                            <?= $label ?> <span class="tab-badge"><?= $stats[$key] ?></span>
+                            <span class="sg-station-sub"><?= htmlspecialchars($sub) ?></span>
                         </a>
                     <?php endforeach; ?>
                 </nav>
+            </section>
+
+            <div class="toolbar-card sg-toolbar">
+                <?php /* status filtering lives on the rail stations above */ ?>
+                <div class="sg-list-head">
+                    <h2><?= $status !== '' ? ScopeRequest::STATUSES[$status] : 'All requests' ?> <span><?= $total ?></span></h2>
+                    <?php if ($status !== ''): ?>
+                        <a href="<?= $filterUrl(['status' => '']) ?>" class="sg-show-all">Show all <?= $stats['total'] ?> <i class="bi bi-arrow-right"></i></a>
+                    <?php endif; ?>
+                </div>
 
                 <form method="GET" action="<?= Auth::base('scope-guard') ?>" class="sg-filter-form">
                     <?php if ($status !== ''): ?><input type="hidden" name="status" value="<?= htmlspecialchars($status) ?>"><?php endif; ?>
@@ -173,7 +172,7 @@ $statCards = [
                                         [$actionLabel, $actionUrl, $actionClass] = ['View', $rUrl, 'btn-secondary'];
                                     }
                                 ?>
-                                <tr>
+                                <tr class="sg-row sg-row-<?= htmlspecialchars($r['status']) ?>">
                                     <td data-label="Request">
                                         <a href="<?= $rUrl ?>" class="sg-title-link"><?= htmlspecialchars($r['title']) ?></a>
                                         <span class="sg-muted">
@@ -193,10 +192,12 @@ $statCards = [
                                     </td>
                                     <td data-label="Estimate">
                                         <?php if ($r['status'] !== 'pending'): ?>
-                                            <span class="sg-estimate">+<?= ScopeRequest::formatMoney((float)$r['estimated_cost']) ?></span>
-                                            <span class="sg-muted">+<?= (int)$r['estimated_days'] ?> days</span>
+                                            <span class="sg-stamp">
+                                                <span class="sg-estimate">+<?= ScopeRequest::formatMoney((float)$r['estimated_cost']) ?></span>
+                                                <span class="sg-stamp-days">+<?= (int)$r['estimated_days'] ?> days</span>
+                                            </span>
                                         <?php else: ?>
-                                            <span class="sg-muted">Not estimated yet</span>
+                                            <span class="sg-stamp sg-stamp-empty">Not estimated yet</span>
                                         <?php endif; ?>
                                     </td>
                                     <td data-label="Status">
