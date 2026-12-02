@@ -439,3 +439,24 @@ phase 1 : Authentication
 ### Testing
 - New end-to-end suite: 106 checks covering the 15 spec scenarios plus CSRF, escaping, open-redirect, stats, activity log — all passing.
 - ScopeGuard (131/131) and Invoices (106/106) suites re-run: passing.
+
+---
+
+## Phase 14: Reports Module (2026-12-03)
+
+### Scope (PRD §5.12)
+- New `Report` model, `ReportController`, `app/views/reports/index.php`, `reports.js`, `reports.css`; routes `GET /reports` and `GET /reports/export`. No schema change: read-only queries over projects, tasks, milestones, scope_requests, invoices, payments.
+- Access: freelancers see their own projects only; admin sees everyone (read-only); clients are refused ("Freelancers can export"). The ownership condition is applied in SQL as well as by role check.
+
+### Behaviour
+- Periods: this month, last 30 days, this quarter, this year, custom (validated; max 5 years). Filters by client and project.
+- Projects tab: projects active in the period with task/milestone progress, budget, approved scope-change cost, invoiced, paid, outstanding (lifetime figures), plus totals.
+- Financial tab: invoiced (by issue date), collected (by payment date), outstanding, overdue; monthly revenue chart (Chart.js 4.4.1 pinned, data also in a hidden table for screen readers and print); by client; by payment method; invoice and payment lists.
+- CSV export (projects, invoices, payments) with UTF-8 BOM, ৳ in headers, TOTAL row, and formula-injection protection (cells starting with = + - @ tab CR get a leading apostrophe).
+- PDF = browser Print → Save as PDF, using a print stylesheet; no PDF library added.
+- "Today" comes from MySQL `CURDATE()`: XAMPP's php.ini sets Europe/Berlin while MySQL runs on the system timezone, so PHP's date could miss records created today.
+
+### Testing
+- New end-to-end suite: 44 checks (screen totals vs seeded sums, date boundaries, validation errors, per-role scoping, guessed ids, CSV content/headers, CSV injection, HTML escaping) — all passing.
+- Files (111/111), ScopeGuard (131/131) and Invoices (106/106) suites re-run: passing.
+- Known difference: the dashboard revenue chart sums `paid_amount` by invoice issue date; Reports count collections by payment date.

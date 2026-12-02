@@ -138,6 +138,7 @@ return [
     ['POST', '/files/delete',     'FileController', 'delete'],
 
     // ── Reports ───────────────────────────────────────────────────────────────
-    // (controllers to be built in Phase 6)
+    ['GET',  '/reports',          'ReportController', 'index'],
+    ['GET',  '/reports/export',   'ReportController', 'export'],
 
 ];
