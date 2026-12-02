@@ -280,21 +280,27 @@ CREATE TABLE IF NOT EXISTS `invoices` (
     `issue_date` DATE NOT NULL,
     `due_date` DATE NOT NULL,
     `subtotal` DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
+    `tax_rate` DECIMAL(5, 2) NOT NULL DEFAULT 0.00 COMMENT 'Tax percentage applied to subtotal',
     `tax` DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
     `total_amount` DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
     `paid_amount` DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
     `status` ENUM('unpaid', 'partially_paid', 'paid', 'overdue') NOT NULL DEFAULT 'unpaid',
     `notes` TEXT DEFAULT NULL,
+    `created_by` INT UNSIGNED DEFAULT NULL COMMENT 'Freelancer who issued the invoice',
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX `idx_invoices_project_id` (`project_id`),
     INDEX `idx_invoices_client_id` (`client_id`),
     INDEX `idx_invoices_status` (`status`),
     INDEX `idx_invoices_due_date` (`due_date`),
+    INDEX `idx_invoices_issue_date` (`issue_date`),
+    INDEX `idx_invoices_created_by` (`created_by`),
     CONSTRAINT `fk_invoices_project` FOREIGN KEY (`project_id`)
         REFERENCES `projects` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT `fk_invoices_client` FOREIGN KEY (`client_id`)
-        REFERENCES `clients` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+        REFERENCES `clients` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT `fk_invoices_created_by` FOREIGN KEY (`created_by`)
+        REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
@@ -326,11 +332,15 @@ CREATE TABLE IF NOT EXISTS `payments` (
     `payment_method` VARCHAR(50) NOT NULL DEFAULT 'Bank Transfer',
     `transaction_reference` VARCHAR(100) DEFAULT NULL,
     `notes` TEXT DEFAULT NULL,
+    `recorded_by` INT UNSIGNED DEFAULT NULL COMMENT 'User who recorded the payment',
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX `idx_payments_invoice_id` (`invoice_id`),
     INDEX `idx_payments_date` (`payment_date`),
+    INDEX `idx_payments_recorded_by` (`recorded_by`),
     CONSTRAINT `fk_payments_invoice` FOREIGN KEY (`invoice_id`)
-        REFERENCES `invoices` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+        REFERENCES `invoices` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT `fk_payments_recorded_by` FOREIGN KEY (`recorded_by`)
+        REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
