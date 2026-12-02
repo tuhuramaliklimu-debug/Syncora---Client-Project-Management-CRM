@@ -112,7 +112,19 @@ return [
     ['POST', '/notifications/read-all', 'NotificationController', 'readAll'],
 
     // ── Invoices ──────────────────────────────────────────────────────────────
-    // (controllers to be built in Phase 6)
+    ['GET',  '/invoices',                'InvoiceController', 'index'],
+    ['GET',  '/invoices/create',         'InvoiceController', 'create'],
+    ['POST', '/invoices/create',         'InvoiceController', 'store'],
+    ['GET',  '/invoices/view',           'InvoiceController', 'view'],
+    ['GET',  '/invoices/view/{id}',      'InvoiceController', 'view'],
+    ['GET',  '/invoices/edit',           'InvoiceController', 'edit'],
+    ['GET',  '/invoices/edit/{id}',      'InvoiceController', 'edit'],
+    ['POST', '/invoices/edit',           'InvoiceController', 'update'],
+    ['POST', '/invoices/delete',         'InvoiceController', 'delete'],
+    ['POST', '/invoices/payment',        'InvoiceController', 'recordPayment'],
+    ['POST', '/invoices/payment/delete', 'InvoiceController', 'deletePayment'],
+    // Short link used by the client profile page — keep after the fixed paths above
+    ['GET',  '/invoices/{id}',           'InvoiceController', 'view'],
 
     // ── Files ─────────────────────────────────────────────────────────────────
     // (controllers to be built in Phase 6)

@@ -14,8 +14,11 @@
 require_once __DIR__ . '/../models/ScopeRequest.php';
 require_once __DIR__ . '/../helpers/Auth.php';
 require_once __DIR__ . '/../helpers/FileUpload.php';
+require_once __DIR__ . '/../helpers/JsonResponder.php';
 
 class ScopeGuardController {
+    use JsonResponder;
+
     private const MAX_COST = 9999999999.99; // DECIMAL(12,2)
     private const MAX_DAYS = 3650;
 
@@ -145,7 +148,7 @@ class ScopeGuardController {
      */
     public function store(): void {
         $this->authorizeClient();
-        $this->requirePost();
+        $this->requirePost('scope-guard');
 
         $userId   = Auth::id();
         $projects = $this->model->getProjectOptions($userId, Auth::role(), true);
@@ -202,7 +205,7 @@ class ScopeGuardController {
      */
     public function update(): void {
         $this->authorizeClient();
-        $this->requirePost();
+        $this->requirePost('scope-guard');
 
         $request = $this->findOrFail((int)($_POST['id'] ?? 0));
         $this->ensureEditable($request);
@@ -231,7 +234,7 @@ class ScopeGuardController {
      */
     public function estimate(): void {
         $this->authorizeFreelancer();
-        $this->requirePost();
+        $this->requirePost('scope-guard');
 
         $request = $this->findOrFail((int)($_POST['id'] ?? 0));
         $id      = (int)$request['id'];
@@ -273,7 +276,7 @@ class ScopeGuardController {
      */
     public function decide(): void {
         $this->authorizeClient();
-        $this->requirePost();
+        $this->requirePost('scope-guard');
 
         $request  = $this->findOrFail((int)($_POST['id'] ?? 0));
         $id       = (int)$request['id'];
@@ -302,7 +305,7 @@ class ScopeGuardController {
      */
     public function delete(): void {
         $this->authorizeClient();
-        $this->requirePost();
+        $this->requirePost('scope-guard');
 
         $request = $this->findOrFail((int)($_POST['id'] ?? 0));
 
@@ -317,30 +320,21 @@ class ScopeGuardController {
     // ── Guards ────────────────────────────────────────────────────────────────
 
     private function authorize(): void {
-        if (!Auth::check()) {
-            $this->isAjax() ? $this->json(['success' => false, 'message' => 'Please log in again.'], 401) : Auth::redirect('login');
-        }
+        $this->requireLogin();
     }
 
     private function authorizeClient(): void {
         $this->authorize();
         if (!ScopeRequest::isClientRole(Auth::role())) {
-            $this->deny('Only the client can perform this action.');
+            $this->deny('Only the client can perform this action.', 403, 'scope-guard');
         }
     }
 
     private function authorizeFreelancer(): void {
         $this->authorize();
         if (!in_array(Auth::role(), ['freelancer', 'admin'], true)) {
-            $this->deny('Only the project freelancer can provide estimates.');
+            $this->deny('Only the project freelancer can provide estimates.', 403, 'scope-guard');
         }
-    }
-
-    private function requirePost(): void {
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            Auth::redirect('scope-guard');
-        }
-        Auth::csrfCheck();
     }
 
     /**
@@ -349,7 +343,7 @@ class ScopeGuardController {
     private function findOrFail(int $id): array {
         $request = $id > 0 ? $this->model->findById($id, Auth::id(), Auth::role()) : null;
         if (!$request) {
-            $this->deny('Change request not found or access denied.', 404);
+            $this->deny('Change request not found or access denied.', 404, 'scope-guard');
         }
         return $request;
     }
@@ -379,40 +373,6 @@ class ScopeGuardController {
             $errors['reason'] = 'Reason must be 5000 characters or fewer.';
         }
         return $errors;
-    }
-
-    // ── Responses ─────────────────────────────────────────────────────────────
-
-    private function isAjax(): bool {
-        return str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json')
-            || strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest';
-    }
-
-    /**
-     * Finish a state-changing action: JSON for Fetch callers, flash + redirect otherwise.
-     */
-    private function respond(bool $success, string $message, string $redirect, int $status = 200): never {
-        if ($this->isAjax()) {
-            // On success the script navigates to $redirect, so show the message there.
-            if ($success) {
-                Auth::setFlash('success', $message);
-            }
-            $this->json(['success' => $success, 'message' => $message, 'redirect' => Auth::base($redirect)], $status);
-        }
-        Auth::setFlash($success ? 'success' : 'error', $message);
-        Auth::redirect($redirect);
-        exit;
-    }
-
-    private function deny(string $message, int $status = 403, string $redirect = 'scope-guard'): never {
-        $this->respond(false, $message, $redirect, $status);
-    }
-
-    private function json(array $payload, int $status): never {
-        http_response_code($status);
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode($payload);
-        exit;
     }
 
     private function redirectToRequest(int $id): never {

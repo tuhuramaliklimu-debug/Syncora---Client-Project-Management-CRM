@@ -24,7 +24,7 @@ $formatDateTime = fn(?string $d): string => $d ? date('M j, Y g:i a', strtotime(
         <?php require __DIR__ . '/../layouts/topbar.php'; ?>
 
         <main class="content-area">
-            <?php require __DIR__ . '/_flash.php'; ?>
+            <?php require __DIR__ . '/../layouts/flash.php'; ?>
 
             <div class="module-header">
                 <div class="module-title-group">
@@ -91,7 +91,7 @@ $formatDateTime = fn(?string $d): string => $d ? date('M j, Y g:i a', strtotime(
                         <form method="POST" action="<?= Auth::base('scope-guard/decide') ?>" data-async>
                             <input type="hidden" name="csrf_token" value="<?= Auth::csrfToken() ?>">
                             <input type="hidden" name="id" value="<?= $requestId ?>">
-                            <div class="sg-form-error" role="alert" hidden></div>
+                            <div class="form-error-box" role="alert" hidden></div>
                             <div class="form-group">
                                 <label class="form-label" for="sgComment">Comment for the freelancer <span class="sg-optional">(optional)</span></label>
                                 <textarea id="sgComment" name="comment" class="form-textarea" rows="3" maxlength="2000"

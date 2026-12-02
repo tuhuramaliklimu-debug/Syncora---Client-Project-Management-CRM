@@ -19,7 +19,7 @@ $pageTitle = 'New Change Request';
         <?php require __DIR__ . '/../layouts/topbar.php'; ?>
 
         <main class="content-area">
-            <?php require __DIR__ . '/_flash.php'; ?>
+            <?php require __DIR__ . '/../layouts/flash.php'; ?>
 
             <div class="module-header">
                 <div class="module-title-group">

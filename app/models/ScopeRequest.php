@@ -8,6 +8,7 @@
 require_once __DIR__ . '/../config/Database.php';
 require_once __DIR__ . '/Notification.php';
 require_once __DIR__ . '/../helpers/FileUpload.php';
+require_once __DIR__ . '/../helpers/Money.php';
 
 class ScopeRequest {
     private PDO $db;
@@ -32,7 +33,6 @@ class ScopeRequest {
 
     public const SORTS = ['newest' => 'Newest first', 'oldest' => 'Oldest first'];
 
-    public const CURRENCY = '৳';
     public const PER_PAGE = 10;
     public const UPLOAD_FOLDER = 'scope_requests';
 
@@ -48,7 +48,7 @@ class ScopeRequest {
     }
 
     public static function formatMoney(float $amount): string {
-        return self::CURRENCY . number_format($amount, 2);
+        return Money::format($amount);
     }
 
     public static function describeEstimate(float $cost, int $days): string {
