@@ -11,4 +11,5 @@
 <link rel="stylesheet" href="<?= Auth::base('assets/css/clients.css') ?>">
 <link rel="stylesheet" href="<?= Auth::base('assets/css/projects.css') ?>">
 <link rel="stylesheet" href="<?= Auth::base('assets/css/scope_guard.css') ?>">
+<script src="<?= Auth::base('assets/js/forms.js') ?>" defer></script>
 <script src="<?= Auth::base('assets/js/scope_guard.js') ?>" defer></script>

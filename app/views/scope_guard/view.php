@@ -33,7 +33,7 @@ $formatBytes    = fn(int $b): string => $b >= 1048576 ? round($b / 1048576, 1) .
         <?php require __DIR__ . '/../layouts/topbar.php'; ?>
 
         <main class="content-area">
-            <?php require __DIR__ . '/_flash.php'; ?>
+            <?php require __DIR__ . '/../layouts/flash.php'; ?>
 
             <div class="sg-toolbar-links">
                 <a href="<?= Auth::base('scope-guard') ?>" class="btn-secondary sg-back">
@@ -152,10 +152,10 @@ $formatBytes    = fn(int $b): string => $b >= 1048576 ? round($b / 1048576, 1) .
                                     <?php if ($hasEstimate): ?>
                                         <div class="form-section-title"><i class="bi bi-arrow-repeat"></i> Revise estimate (until the client decides)</div>
                                     <?php endif; ?>
-                                    <div class="sg-form-error" role="alert" hidden></div>
+                                    <div class="form-error-box" role="alert" hidden></div>
                                     <div class="form-row">
                                         <div class="form-group">
-                                            <label class="form-label" for="sgCost">Additional cost (<?= ScopeRequest::CURRENCY ?>) <span class="required-star">*</span></label>
+                                            <label class="form-label" for="sgCost">Additional cost (<?= htmlspecialchars(Money::symbol()) ?>) <span class="required-star">*</span></label>
                                             <input type="number" id="sgCost" name="estimated_cost" class="form-input" min="0" step="0.01" required
                                                    value="<?= $hasEstimate ? htmlspecialchars(number_format($cost, 2, '.', '')) : '' ?>" placeholder="10000">
                                         </div>
@@ -173,7 +173,7 @@ $formatBytes    = fn(int $b): string => $b >= 1048576 ? round($b / 1048576, 1) .
                                     <p class="sg-muted sg-live-preview"
                                        data-budget="<?= htmlspecialchars((string)(float)$request['project_budget']) ?>"
                                        data-deadline="<?= htmlspecialchars((string)$request['project_deadline']) ?>"
-                                       data-currency="<?= ScopeRequest::CURRENCY ?>"></p>
+                                       data-currency="<?= htmlspecialchars(Money::symbol()) ?>"></p>
                                     <div class="form-footer" style="margin-top:0;">
                                         <button type="submit" class="btn-action-primary">
                                             <i class="bi bi-send"></i>
