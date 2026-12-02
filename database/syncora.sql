@@ -356,9 +356,16 @@ CREATE TABLE IF NOT EXISTS `project_files` (
     `file_path` VARCHAR(255) NOT NULL,
     `file_size` INT UNSIGNED NOT NULL COMMENT 'File size in bytes',
     `file_type` VARCHAR(100) NOT NULL COMMENT 'MIME type',
+    `category` VARCHAR(30) NOT NULL DEFAULT 'other' COMMENT 'documents, designs, images, requirements, reports, deliverables, other',
+    `description` VARCHAR(500) DEFAULT NULL,
+    `visibility` ENUM('private','shared') NOT NULL DEFAULT 'private' COMMENT 'shared = visible to the project client',
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX `idx_project_files_project_id` (`project_id`),
     INDEX `idx_project_files_uploaded_by` (`uploaded_by`),
+    INDEX `idx_project_files_category` (`category`),
+    INDEX `idx_project_files_visibility` (`visibility`),
+    INDEX `idx_project_files_created_at` (`created_at`),
     CONSTRAINT `fk_project_files_project` FOREIGN KEY (`project_id`)
         REFERENCES `projects` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT `fk_project_files_user` FOREIGN KEY (`uploaded_by`)

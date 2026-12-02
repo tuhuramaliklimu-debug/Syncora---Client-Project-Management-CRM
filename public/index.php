@@ -23,6 +23,7 @@ require ROOT . '/app/models/Task.php';
 require ROOT . '/app/models/Notification.php';
 require ROOT . '/app/models/ScopeRequest.php';
 require ROOT . '/app/models/Invoice.php';
+require ROOT . '/app/models/ProjectFile.php';
 require ROOT . '/app/helpers/Auth.php';
 require ROOT . '/app/controllers/AuthController.php';
 require ROOT . '/app/controllers/DashboardController.php';
@@ -34,6 +35,7 @@ require ROOT . '/app/controllers/TaskController.php';
 require ROOT . '/app/controllers/ScopeGuardController.php';
 require ROOT . '/app/controllers/NotificationController.php';
 require ROOT . '/app/controllers/InvoiceController.php';
+require ROOT . '/app/controllers/FileController.php';
 
 // Start session once for all requests
 Auth::start();

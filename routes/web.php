@@ -127,7 +127,15 @@ return [
     ['GET',  '/invoices/{id}',           'InvoiceController', 'view'],
 
     // ── Files ─────────────────────────────────────────────────────────────────
-    // (controllers to be built in Phase 6)
+    ['GET',  '/files',            'FileController', 'index'],
+    ['GET',  '/files/upload',     'FileController', 'create'],
+    ['POST', '/files/upload',     'FileController', 'store'],
+    ['GET',  '/files/view',       'FileController', 'view'],
+    ['GET',  '/files/preview',    'FileController', 'preview'],
+    ['GET',  '/files/download',   'FileController', 'download'],
+    ['POST', '/files/update',     'FileController', 'update'],
+    ['POST', '/files/visibility', 'FileController', 'visibility'],
+    ['POST', '/files/delete',     'FileController', 'delete'],
 
     // ── Reports ───────────────────────────────────────────────────────────────
     // (controllers to be built in Phase 6)

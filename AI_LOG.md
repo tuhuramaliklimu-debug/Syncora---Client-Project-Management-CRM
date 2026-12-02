@@ -418,3 +418,24 @@ phase 1 : Authentication
 ### Testing
 - New end-to-end suite: 106 checks (validation, totals, numbering, access control per role, partial/full payments, over-payment, removal, edit/delete rules, overdue logic, filters, integration with client profile and dashboard) — all passing.
 - ScopeGuard regression suite re-run after the refactor: 131/131 passing.
+
+---
+
+## Phase 13: Project Files Module (2026-12-04)
+
+### Database (`database/migrations/2026_12_04_files_module.sql`, also folded into `syncora.sql`)
+- Reuses `project_files`: += `category`, `description`, `visibility` (private/shared), `updated_at`; indexes on category, visibility, created_at. Additive and idempotent.
+- Existing ScopeGuard attachments backfilled to category Requirements, visibility Shared (the client uploaded them).
+- File events go to the existing, previously unused `activity_logs` table (`entity_type = 'project_file'`).
+
+### Behaviour
+- Upload one or up to 10 files per request (10 MB each, `FILES_MAX_MB` in .env); all-or-nothing — one bad file rejects the batch and leaves no bytes behind.
+- Extension + finfo MIME checks via the shared `FileUpload` helper (+ ppt, pptx, zip); random names under `storage/uploads/projects/<id>/` (blocked by `storage/.htaccess`).
+- Access in SQL: freelancer = own projects; client = their projects' shared files + own uploads; admin = read-only, all (same policy as ScopeGuard/Invoices). Missing and forbidden ids both answer "File not found".
+- Freelancer renames (extension kept), recategorises, shares/unshares own uploads, deletes any file on their project; clients delete only their own uploads.
+- Preview inline for PNG/JPG/WEBP/GIF/PDF only; other types download.
+- UI: stats, search (name/project/description), project/category/type/visibility/uploader filters, 5 sorts, pagination keeping filters, upload with progress bar and file checks, detail page with preview, edit, sharing, activity.
+
+### Testing
+- New end-to-end suite: 106 checks covering the 15 spec scenarios plus CSRF, escaping, open-redirect, stats, activity log — all passing.
+- ScopeGuard (131/131) and Invoices (106/106) suites re-run: passing.

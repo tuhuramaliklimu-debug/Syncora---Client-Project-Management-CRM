@@ -275,8 +275,8 @@ class ScopeRequest {
             $fileId = null;
             if ($attachment !== null) {
                 $this->db->prepare(
-                    "INSERT INTO project_files (project_id, uploaded_by, original_filename, stored_filename, file_path, file_size, file_type)
-                     VALUES (:pid, :uid, :original, :stored, :path, :size, :mime)"
+                    "INSERT INTO project_files (project_id, uploaded_by, original_filename, stored_filename, file_path, file_size, file_type, category, visibility)
+                     VALUES (:pid, :uid, :original, :stored, :path, :size, :mime, 'requirements', 'shared')"
                 )->execute([
                     ':pid'      => $projectId,
                     ':uid'      => $clientUserId,

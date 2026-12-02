@@ -21,7 +21,13 @@ class FileUpload {
         'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip'],
         'xls'  => ['application/vnd.ms-excel', 'application/CDFV2'],
         'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip'],
+        'ppt'  => ['application/vnd.ms-powerpoint', 'application/CDFV2'],
+        'pptx' => ['application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/zip'],
+        'zip'  => ['application/zip', 'application/x-zip-compressed'],
     ];
+
+    /** Types a browser may display inline (never SVG/HTML, which could run script). */
+    public const INLINE_MIMES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
     public static function storageRoot(): string {
         return dirname(__DIR__, 2) . '/storage/uploads';
@@ -38,22 +44,23 @@ class FileUpload {
      *                     ['original_name', 'stored_name', 'path', 'size', 'mime']
      * @throws InvalidArgumentException with a user-facing message when the file is rejected
      */
-    public static function store(?array $file, string $folder): ?array {
+    public static function store(?array $file, string $folder, int $maxBytes = self::MAX_BYTES): ?array {
+        $limit = round($maxBytes / 1048576) . ' MB';
         if ($file === null || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
             return null;
         }
 
         $error = $file['error'] ?? UPLOAD_ERR_NO_FILE;
         if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
-            throw new InvalidArgumentException('The attachment is larger than 5 MB.');
+            throw new InvalidArgumentException('The file is larger than ' . $limit . '.');
         }
         if ($error !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'] ?? '')) {
             throw new InvalidArgumentException('The attachment could not be uploaded. Please try again.');
         }
 
         $size = (int)$file['size'];
-        if ($size <= 0 || $size > self::MAX_BYTES) {
-            throw new InvalidArgumentException('The attachment must be between 1 byte and 5 MB.');
+        if ($size <= 0 || $size > $maxBytes) {
+            throw new InvalidArgumentException('The file must be between 1 byte and ' . $limit . '.');
         }
 
         $originalName = self::cleanName((string)($file['name'] ?? 'attachment'));
@@ -94,9 +101,10 @@ class FileUpload {
     }
 
     /**
-     * Stream a stored file as a download. Caller must have authorised access.
+     * Stream a stored file as a download, or inline when asked and the type is in INLINE_MIMES.
+     * Caller must have authorised access.
      */
-    public static function send(string $relativePath, string $downloadName, string $mime): void {
+    public static function send(string $relativePath, string $downloadName, string $mime, bool $inline = false): void {
         $absolute = self::resolve($relativePath);
         if ($absolute === null) {
             http_response_code(404);
@@ -107,7 +115,8 @@ class FileUpload {
 
         header('Content-Type: ' . $mime);
         header('Content-Length: ' . filesize($absolute));
-        header("Content-Disposition: attachment; filename=\"$asciiName\"; filename*=UTF-8''" . rawurlencode($downloadName));
+        $disposition = $inline && in_array($mime, self::INLINE_MIMES, true) ? 'inline' : 'attachment';
+        header("Content-Disposition: $disposition; filename=\"$asciiName\"; filename*=UTF-8''" . rawurlencode($downloadName));
         header('X-Content-Type-Options: nosniff');
         header('Cache-Control: private, no-store');
         readfile($absolute);
