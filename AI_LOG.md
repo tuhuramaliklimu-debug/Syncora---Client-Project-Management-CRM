@@ -471,3 +471,15 @@ phase 1 : Authentication
 - Create page gets a "What happens next" panel; edit page now shows flash messages (it previously did not include them).
 - Fixed: broken stat-card layout on the list; doubled card gaps on detail pages. AA contrast on primary/approve buttons on these pages; reduced-motion respected.
 - Design scored by a separate reviewer agent on screenshots (round 2: 7.65/10, pass mark 7.5). ScopeGuard e2e suite: 131/131.
+
+---
+
+## Phase 16: Public 3D Home Page (2026-12-03)
+
+- `GET /` now goes to a new `HomeController::index`: guests see a public landing page; logged-in users are redirected to `/dashboard` as before. New files: `app/controllers/HomeController.php`, `app/views/home/index.php`, `public/assets/css/home.css`, `public/assets/js/home.js`. No schema or other route changes.
+- Look follows the user's reference image: a soft blue and butter-yellow "marble" sky made of drifting blurred clouds plus animated white silk strands (SVG), with frosted-glass cards.
+- 3D: a CSS-perspective hero scene (a sample dashboard with floating project, ScopeGuard, invoice and file cards) that tilts with the pointer; feature and audience cards tilt toward the cursor with a light spot; numbered 3D cubes for the four steps. Pure CSS/JS, no new libraries.
+- Content describes only modules that exist: what Syncora does (Clients & Leads, Projects/Tasks/Milestones, ScopeGuard, Invoices & Payments, Files, Dashboard & Reports), who it is for (freelancers, developers, small agencies, clients), how it works (4 steps) and how it helps (problem → solution list from the PRD). CTAs link to sign-up as freelancer or client and to the role-picker login.
+- Accessibility: skip link, visible focus, decorative layers hidden from screen readers, scene has a text description, reduced-motion turns off all animation, content is never hidden when JavaScript is off. Responsive down to 390px with no sideways scroll.
+- CSS/JS links carry `?v=filemtime` so browsers pick up changes.
+- Testing: guest `/` → 200; logged-in `/` → 302 to `/dashboard`; checked in the browser at desktop and phone widths. ScopeGuard (131), Invoices (106), Files (111) and Reports (44) suites pass (each on a fresh test DB).

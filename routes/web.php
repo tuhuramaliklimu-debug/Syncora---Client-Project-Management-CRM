@@ -26,8 +26,10 @@ return [
     ['GET',  '/login/google',         'AuthController', 'googleRedirect'],
     ['GET',  '/auth/google/callback', 'AuthController', 'googleCallback'],
 
+    // ── Home (public landing; logged-in users are sent to the dashboard) ──────
+    ['GET',  '/',                     'HomeController', 'index'],
+
     // ── Dashboard ─────────────────────────────────────────────────────────────
-    ['GET',  '/',                     'DashboardController', 'index'],
     ['GET',  '/dashboard',            'DashboardController', 'index'],
 
     // ── Clients ───────────────────────────────────────────────────────────────

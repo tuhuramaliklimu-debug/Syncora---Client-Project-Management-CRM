@@ -27,6 +27,7 @@ require ROOT . '/app/models/ProjectFile.php';
 require ROOT . '/app/models/Report.php';
 require ROOT . '/app/helpers/Auth.php';
 require ROOT . '/app/controllers/AuthController.php';
+require ROOT . '/app/controllers/HomeController.php';
 require ROOT . '/app/controllers/DashboardController.php';
 require ROOT . '/app/controllers/ClientController.php';
 require ROOT . '/app/controllers/LeadController.php';
