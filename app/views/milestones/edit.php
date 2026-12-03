@@ -19,8 +19,8 @@ $val = function(string $key, string $default = '') use ($old): string {
     <!-- Syncora Styles -->
     <link rel="stylesheet" href="<?= Auth::base('assets/css/dashboard.css') ?>">
     <link rel="stylesheet" href="<?= Auth::base('assets/css/clients.css') ?>">
-    <link rel="stylesheet" href="<?= Auth::base('assets/css/projects.css') ?>">
-    <link rel="stylesheet" href="<?= Auth::base('assets/css/milestones.css') ?>">
+    <link rel="stylesheet" href="<?= Auth::base('assets/css/projects.css') ?>?v=<?= filemtime(ROOT . '/public/assets/css/projects.css') ?>">
+    <link rel="stylesheet" href="<?= Auth::base('assets/css/milestones.css') ?>?v=<?= filemtime(ROOT . '/public/assets/css/milestones.css') ?>">
 </head>
 <body>
 
@@ -32,25 +32,23 @@ $val = function(string $key, string $default = '') use ($old): string {
     <div class="app-main">
         <?php require __DIR__ . '/../layouts/topbar.php'; ?>
 
-        <main class="content-area">
-            <!-- Navigation Breadcrumb Header -->
-            <div class="module-header">
-                <div class="module-title-group">
-                    <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.35rem;">
-                        <a href="<?= Auth::base('milestones/view?id=' . $milestoneId) ?>" class="btn-secondary" style="padding:0.3rem 0.65rem; font-size:0.8rem;">
-                            <i class="bi bi-arrow-left"></i> View Milestone
-                        </a>
-                        <a href="<?= Auth::base('milestones') ?>" class="btn-secondary" style="padding:0.3rem 0.65rem; font-size:0.8rem;">
-                            All Milestones
-                        </a>
-                    </div>
-                    <h1>Edit Milestone: <?= htmlspecialchars($milestone['title']) ?></h1>
-                    <p>Modify target dates, parent project assignment, deliverables, and sign-off status.</p>
+        <main class="content-area ms-page">
+            <nav class="ms-crumbs" aria-label="Breadcrumb">
+                <a href="<?= Auth::base('milestones') ?>"><i class="bi bi-arrow-left"></i> Milestones</a>
+                <span aria-hidden="true">/</span>
+                <a href="<?= Auth::base('milestones/view?id=' . $milestoneId) ?>"><?= htmlspecialchars($milestone['title']) ?></a>
+            </nav>
+
+            <section class="ms-hero ms-hero-compact" aria-labelledby="msTitle">
+                <div class="ms-hero-main">
+                    <span class="ms-eyebrow"><i class="bi bi-pencil-square"></i> Edit milestone</span>
+                    <h1 id="msTitle"><?= htmlspecialchars($milestone['title']) ?></h1>
+                    <p class="ms-lead">Change the target date, the project it belongs to, what “done” means, or its status.</p>
                 </div>
-            </div>
+            </section>
 
             <!-- Form Card -->
-            <div class="form-card" style="max-width: 860px;">
+            <div class="form-card ms-form-card">
                 <div class="form-card-header">
                     <h2><i class="bi bi-pencil-square" style="color:var(--color-primary); margin-right:6px;"></i> Update Milestone Parameters</h2>
                     <span style="font-size:0.8rem; color:var(--color-muted);">Fields marked with <span class="required-star">*</span> are required</span>

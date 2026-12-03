@@ -495,3 +495,18 @@ phase 1 : Authentication
 - Security: CSRF checked; write access limited to freelancer/admin; ownership checked with the same `findById` scope as the rest of the project pages; all text HTML-escaped; inputs validated server-side (bad input keeps what was typed and shows field errors).
 - Testing: new e2e suite, 36 checks (valid post, progress sync, notification, ordering, 0%, decimals, every validation error, other freelancer / client / unrelated client / missing CSRF / unknown project refused, admin allowed, cascade delete). ScopeGuard (131), Invoices (106), Files (111) and Reports (44) still pass.
 - Noted, not changed: the project page uses `profile-card-header`, `client-table` and `info-row` classes that no stylesheet defines, so the task table and card headers there are unstyled (pre-existing). `POST /projects/recalculate` has no ownership check (pre-existing).
+
+---
+
+## Phase 18: Milestones Visual Redesign (2026-12-03)
+
+- Index ("Project roadmap"): a light hero with a "Next up" card (it turns red and says "Overdue" when the next milestone is late), a ring showing % reached, and filter pills with counts (All / Upcoming / In progress / Reached / Overdue).
+  - A Journey/List toggle sits next to the project filter and search.
+  - Journey view: one card per project with a horizontal path of stops. Connectors are green for reached, dashed blue for in progress and dashed red for overdue. Below the path is a compact row list with a one-click "reached" toggle.
+  - List view: a table that turns into cards on phones.
+- Detail page: a hero with "Milestone N of M", status and due chips, a "Mark as reached" / "Reopen" button and a big countdown tile, then a "Project journey" strip marking "You are here". Below that: "What 'done' means" and a Details panel.
+  - The controller now loads the project's other milestones (`$siblings`) for the strip.
+- Create/Edit: same hero header and breadcrumbs; form fields unchanged. `.form-hint` was never styled anywhere, so it now has a rule inside the milestone form card.
+- New `app/views/milestones/_state.php` (`msState()`, `msNodeIcon()`) shares status, overdue and countdown logic between the index and detail views. `milestones.css` was rewritten. CSS links carry `?v=filemtime`.
+- Clients see the roadmap and detail pages without create, toggle, edit or delete controls (checked over HTTP as client c1).
+- Testing: checked in the browser (desktop index journey + list, detail, create; narrow width). All PHP lint clean. On narrow screens the journey path scrolls sideways inside its card; the page itself does not.

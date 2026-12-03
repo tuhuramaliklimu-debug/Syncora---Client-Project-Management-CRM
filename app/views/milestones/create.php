@@ -18,8 +18,8 @@ $val = function(string $key, string $default = '') use ($old): string {
     <!-- Syncora Styles -->
     <link rel="stylesheet" href="<?= Auth::base('assets/css/dashboard.css') ?>">
     <link rel="stylesheet" href="<?= Auth::base('assets/css/clients.css') ?>">
-    <link rel="stylesheet" href="<?= Auth::base('assets/css/projects.css') ?>">
-    <link rel="stylesheet" href="<?= Auth::base('assets/css/milestones.css') ?>">
+    <link rel="stylesheet" href="<?= Auth::base('assets/css/projects.css') ?>?v=<?= filemtime(ROOT . '/public/assets/css/projects.css') ?>">
+    <link rel="stylesheet" href="<?= Auth::base('assets/css/milestones.css') ?>?v=<?= filemtime(ROOT . '/public/assets/css/milestones.css') ?>">
 </head>
 <body>
 
@@ -31,22 +31,21 @@ $val = function(string $key, string $default = '') use ($old): string {
     <div class="app-main">
         <?php require __DIR__ . '/../layouts/topbar.php'; ?>
 
-        <main class="content-area">
-            <!-- Navigation Breadcrumb Header -->
-            <div class="module-header">
-                <div class="module-title-group">
-                    <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.35rem;">
-                        <a href="<?= Auth::base('milestones') ?>" class="btn-secondary" style="padding:0.3rem 0.65rem; font-size:0.8rem;">
-                            <i class="bi bi-arrow-left"></i> Back to Milestones
-                        </a>
-                    </div>
-                    <h1>Add Project Milestone</h1>
-                    <p>Define a key stage, release gate, or major deliverable target on the project roadmap.</p>
+        <main class="content-area ms-page">
+            <nav class="ms-crumbs" aria-label="Breadcrumb">
+                <a href="<?= Auth::base('milestones') ?>"><i class="bi bi-arrow-left"></i> Milestones</a>
+            </nav>
+
+            <section class="ms-hero ms-hero-compact" aria-labelledby="msTitle">
+                <div class="ms-hero-main">
+                    <span class="ms-eyebrow"><i class="bi bi-flag-fill"></i> New milestone</span>
+                    <h1 id="msTitle">Add a checkpoint to the roadmap</h1>
+                    <p class="ms-lead">A milestone is a moment your client can see and sign off — a design approval, a beta, a launch.</p>
                 </div>
-            </div>
+            </section>
 
             <!-- Form Card -->
-            <div class="form-card" style="max-width: 860px;">
+            <div class="form-card ms-form-card">
                 <div class="form-card-header">
                     <h2><i class="bi bi-flag" style="color:var(--color-primary); margin-right:6px;"></i> Milestone Details</h2>
                     <span style="font-size:0.8rem; color:var(--color-muted);">Fields marked with <span class="required-star">*</span> are required</span>

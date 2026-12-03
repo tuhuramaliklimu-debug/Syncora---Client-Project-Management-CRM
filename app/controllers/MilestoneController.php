@@ -168,6 +168,9 @@ class MilestoneController {
             Auth::redirect('milestones');
         }
 
+        // The project's other milestones, for the "where this sits" journey strip
+        $siblings = $this->model->getAll($userId, $role, null, null, (int)$milestone['project_id'], 'target_date', 'ASC');
+
         require __DIR__ . '/../views/milestones/view.php';
     }
 
