@@ -483,3 +483,15 @@ phase 1 : Authentication
 - Accessibility: skip link, visible focus, decorative layers hidden from screen readers, scene has a text description, reduced-motion turns off all animation, content is never hidden when JavaScript is off. Responsive down to 390px with no sideways scroll.
 - CSS/JS links carry `?v=filemtime` so browsers pick up changes.
 - Testing: guest `/` → 200; logged-in `/` → 302 to `/dashboard`; checked in the browser at desktop and phone widths. ScopeGuard (131), Invoices (106), Files (111) and Reports (44) suites pass (each on a fresh test DB).
+
+---
+
+## Phase 17: Project Progress Updates (2026-12-03)
+
+- Freelancers (and admins) can post a progress update from the project page: % done (slider + number, 0–100), "how is it going" (On track / At risk / Delayed), "progress so far" (required) and "still pending" (optional). Pending % is shown live as 100 − done.
+- Posting saves the update, sets `projects.progress` to the new %, and notifies the client's portal account (`project_update` notification linking to `projects/view?id=…#updates`). All three happen in one transaction.
+- The project page shows the update history newest first, with a health badge, a small progress bar, the summary and the pending list. The latest health also appears next to the main progress bar. Clients see the history but not the form.
+- New: `database/migrations/2026_12_05_project_updates.sql` (table `project_updates`, cascades on project delete), `Project::addUpdate()`, `Project::getUpdates()`, `Project::HEALTH`, `ProjectController::postUpdate()`, route `POST /projects/updates`, `.pu-*` styles in `projects.css` (its link now has `?v=filemtime`).
+- Security: CSRF checked; write access limited to freelancer/admin; ownership checked with the same `findById` scope as the rest of the project pages; all text HTML-escaped; inputs validated server-side (bad input keeps what was typed and shows field errors).
+- Testing: new e2e suite, 36 checks (valid post, progress sync, notification, ordering, 0%, decimals, every validation error, other freelancer / client / unrelated client / missing CSRF / unknown project refused, admin allowed, cascade delete). ScopeGuard (131), Invoices (106), Files (111) and Reports (44) still pass.
+- Noted, not changed: the project page uses `profile-card-header`, `client-table` and `info-row` classes that no stylesheet defines, so the task table and card headers there are unstyled (pre-existing). `POST /projects/recalculate` has no ownership check (pre-existing).

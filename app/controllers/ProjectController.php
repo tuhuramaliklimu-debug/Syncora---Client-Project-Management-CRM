@@ -172,8 +172,66 @@ class ProjectController {
         $tasks      = $this->model->getProjectTasks($id);
         $milestones = $this->model->getProjectMilestones($id);
         $invoices   = $this->model->getProjectInvoices($id);
+        $updates    = $this->model->getUpdates($id);
+        $updateErrors = $_SESSION['project_update_errors'] ?? [];
+        $updateOld    = $_SESSION['project_update_old'] ?? [];
+        unset($_SESSION['project_update_errors'], $_SESSION['project_update_old']);
 
         require __DIR__ . '/../views/projects/view.php';
+    }
+
+    /**
+     * POST /projects/updates — Freelancer posts a progress update (% done, pending work, how it's going)
+     */
+    public function postUpdate(): void {
+        $this->authorizeWrite();
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            Auth::redirect('projects');
+        }
+
+        Auth::csrfCheck();
+
+        $id      = (int)($_POST['project_id'] ?? 0);
+        $project = $id > 0 ? $this->model->findById($id, Auth::id(), Auth::role()) : null;
+        if (!$project) {
+            Auth::setFlash('error', 'Project not found or access denied.');
+            Auth::redirect('projects');
+        }
+
+        $progressRaw = trim($_POST['progress'] ?? '');
+        $health      = $_POST['health'] ?? '';
+        $summary     = trim($_POST['summary'] ?? '');
+        $pending     = trim($_POST['pending'] ?? '');
+
+        $errors = [];
+        if ($progressRaw === '' || !is_numeric($progressRaw) || (float)$progressRaw < 0 || (float)$progressRaw > 100) {
+            $errors['progress'] = 'Enter a percentage between 0 and 100.';
+        }
+        if (!is_string($health) || !isset(Project::HEALTH[$health])) {
+            $errors['health'] = 'Choose how the project is going.';
+        }
+        if ($summary === '') {
+            $errors['summary'] = 'Describe how the work is going.';
+        } elseif (mb_strlen($summary) > 2000) {
+            $errors['summary'] = 'Keep the update under 2000 characters.';
+        }
+        if (mb_strlen($pending) > 2000) {
+            $errors['pending'] = 'Keep the pending list under 2000 characters.';
+        }
+
+        if ($errors) {
+            $_SESSION['project_update_errors'] = $errors;
+            $_SESSION['project_update_old']    = ['progress' => $progressRaw, 'health' => $health, 'summary' => $summary, 'pending' => $pending];
+            Auth::setFlash('error', 'Progress update not posted — please fix the highlighted fields.');
+            Auth::redirect('projects/view?id=' . $id . '#updates');
+        }
+
+        $progress = round((float)$progressRaw, 2);
+        $this->model->addUpdate($project, Auth::id(), $progress, $health, $summary, $pending !== '' ? $pending : null);
+
+        Auth::setFlash('success', 'Progress update posted. Project is now ' . (string)round($progress, 2) . '% complete.');
+        Auth::redirect('projects/view?id=' . $id . '#updates');
     }
 
     /**

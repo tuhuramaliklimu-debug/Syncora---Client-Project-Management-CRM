@@ -67,6 +67,7 @@ return [
     ['POST', '/projects/edit',         'ProjectController', 'update'],
     ['POST', '/projects/status',       'ProjectController', 'status'],
     ['POST', '/projects/recalculate',  'ProjectController', 'recalculate'],
+    ['POST', '/projects/updates',      'ProjectController', 'postUpdate'],
     ['POST', '/projects/delete',       'ProjectController', 'delete'],
 
     // ── Tasks ─────────────────────────────────────────────────────────────────

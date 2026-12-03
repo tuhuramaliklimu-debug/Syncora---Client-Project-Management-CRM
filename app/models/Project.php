@@ -452,4 +452,65 @@ class Project {
         $stmt->execute([':client_id' => $clientId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
+
+    public const HEALTH = [
+        'on_track' => 'On track',
+        'at_risk'  => 'At risk',
+        'delayed'  => 'Delayed',
+    ];
+
+    /**
+     * Post a progress update: log it, set the project's progress to the new %,
+     * and notify the client's portal account. Caller must have checked access.
+     */
+    public function addUpdate(array $project, int $userId, float $progress, string $health, string $summary, ?string $pending): int {
+        require_once __DIR__ . '/Notification.php';
+
+        $this->db->beginTransaction();
+        try {
+            $this->db->prepare(
+                "INSERT INTO project_updates (project_id, user_id, progress, health, summary, pending)
+                 VALUES (:pid, :uid, :progress, :health, :summary, :pending)"
+            )->execute([
+                ':pid' => $project['id'], ':uid' => $userId, ':progress' => $progress,
+                ':health' => $health, ':summary' => $summary, ':pending' => $pending,
+            ]);
+            $updateId = (int)$this->db->lastInsertId();
+
+            $this->db->prepare("UPDATE projects SET progress = :progress, updated_at = NOW() WHERE id = :id")
+                ->execute([':progress' => $progress, ':id' => $project['id']]);
+
+            $stmt = $this->db->prepare("SELECT client_user_id FROM clients WHERE id = :cid");
+            $stmt->execute([':cid' => $project['client_id']]);
+            $clientUserId = (int)$stmt->fetchColumn();
+            if ($clientUserId > 0) {
+                (new Notification())->create($clientUserId, 'project_update',
+                    'Progress update: ' . $project['title'],
+                    sprintf('%s%% done · %s. %s', (string)round($progress, 2),
+                        self::HEALTH[$health], $summary),
+                    'projects/view?id=' . $project['id'] . '#updates', 'project', (int)$project['id']);
+            }
+
+            $this->db->commit();
+            return $updateId;
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Progress updates for a project, newest first.
+     */
+    public function getUpdates(int $projectId): array {
+        $stmt = $this->db->prepare(
+            "SELECT pu.*, u.name AS author_name
+             FROM project_updates pu
+             JOIN users u ON u.id = pu.user_id
+             WHERE pu.project_id = :pid
+             ORDER BY pu.created_at DESC, pu.id DESC"
+        );
+        $stmt->execute([':pid' => $projectId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 }

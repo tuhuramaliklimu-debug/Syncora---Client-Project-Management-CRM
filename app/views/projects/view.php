@@ -49,7 +49,7 @@ $flashError   = Auth::getFlash('error');
     <link rel="stylesheet" href="<?= Auth::base('assets/css/dashboard.css') ?>">
     <link rel="stylesheet" href="<?= Auth::base('assets/css/clients.css') ?>">
     <link rel="stylesheet" href="<?= Auth::base('assets/css/tasks.css') ?>">
-    <link rel="stylesheet" href="<?= Auth::base('assets/css/projects.css') ?>">
+    <link rel="stylesheet" href="<?= Auth::base('assets/css/projects.css') ?>?v=<?= filemtime(ROOT . '/public/assets/css/projects.css') ?>">
 </head>
 <body>
 
@@ -160,7 +160,14 @@ $flashError   = Auth::getFlash('error');
                 <!-- Big Progress Bar -->
                 <div class="project-progress-wrap" style="gap: 0.5rem;">
                     <div class="project-progress-meta" style="font-size:0.88rem;">
-                        <span>Completion Progress</span>
+                        <span>Completion Progress
+                            <?php if (!empty($updates)): ?>
+                                <a href="#updates" class="pu-health pu-health-<?= htmlspecialchars($updates[0]['health']) ?>" style="margin-left:0.4rem; text-decoration:none;"><?= Project::HEALTH[$updates[0]['health']] ?? '' ?></a>
+                            <?php endif; ?>
+                            <?php if (!$isClient): ?>
+                                <a href="#updates" style="margin-left:0.5rem; font-size:0.8rem; font-weight:600; color:var(--color-primary-dk); text-decoration:none;"><i class="bi bi-broadcast"></i> Post update</a>
+                            <?php endif; ?>
+                        </span>
                         <div style="display:flex; align-items:center; gap:0.5rem;">
                             <span style="font-size:1.1rem; font-weight:700; color:#1E293B;"><?= number_format($progress, 1) ?>%</span>
                             <?php if (!$isClient): ?>
@@ -368,6 +375,123 @@ $flashError   = Auth::getFlash('error');
                 </div>
 
             </div>
+
+            <!-- Progress Updates: freelancer status reports (% done, pending, how it's going) -->
+            <?php
+                $uOld = fn(string $k, string $d = ''): string => htmlspecialchars((string)($updateOld[$k] ?? $d));
+                $latestUpdate = $updates[0] ?? null;
+            ?>
+            <section class="profile-card pu-card" id="updates" aria-labelledby="puTitle">
+                <div class="profile-card-header" style="justify-content: space-between;">
+                    <h3 id="puTitle"><i class="bi bi-broadcast"></i> Progress Updates</h3>
+                    <?php if ($latestUpdate): ?>
+                        <span class="pu-health pu-health-<?= htmlspecialchars($latestUpdate['health']) ?>">
+                            <?= Project::HEALTH[$latestUpdate['health']] ?? '' ?>
+                        </span>
+                    <?php endif; ?>
+                </div>
+
+                <div class="profile-card-body pu-body <?= $isClient ? 'pu-body-readonly' : '' ?>">
+                    <?php if (!$isClient): ?>
+                    <form method="POST" action="<?= Auth::base('projects/updates') ?>" class="pu-form" novalidate>
+                        <input type="hidden" name="csrf_token" value="<?= Auth::csrfToken() ?>">
+                        <input type="hidden" name="project_id" value="<?= $projectId ?>">
+                        <h4 class="pu-form-title">Post an update</h4>
+
+                        <div class="form-group">
+                            <label class="form-label" for="puProgress">Work done <span class="required-star">*</span></label>
+                            <div class="pu-progress-input">
+                                <input type="range" id="puRange" min="0" max="100" step="1"
+                                       value="<?= $uOld('progress', (string)round($progress, 2)) ?>" aria-label="Work done (slider)"
+                                       oninput="document.getElementById('puProgress').value = this.value; document.getElementById('puPending').textContent = (100 - this.value) + '% pending';">
+                                <div class="pu-num">
+                                    <input type="number" id="puProgress" name="progress" min="0" max="100" step="0.5" required
+                                           class="form-input <?= isset($updateErrors['progress']) ? 'is-invalid' : '' ?>"
+                                           value="<?= $uOld('progress', (string)round($progress, 2)) ?>"
+                                           oninput="var v = Math.min(100, Math.max(0, +this.value || 0)); document.getElementById('puRange').value = v; document.getElementById('puPending').textContent = (Math.round((100 - v) * 10) / 10) + '% pending';">
+                                    <span>%</span>
+                                </div>
+                            </div>
+                            <div class="form-help" id="puPending" aria-live="polite"><?= round(100 - min(100, max(0, (float)($updateOld['progress'] ?? $progress))), 1) ?>% pending</div>
+                            <?php if (isset($updateErrors['progress'])): ?>
+                                <div class="invalid-feedback"><?= htmlspecialchars($updateErrors['progress']) ?></div>
+                            <?php endif; ?>
+                        </div>
+
+                        <fieldset class="form-group pu-health-pick">
+                            <legend class="form-label">How is it going? <span class="required-star">*</span></legend>
+                            <?php $hSel = $updateOld['health'] ?? ($latestUpdate['health'] ?? 'on_track'); ?>
+                            <?php foreach (Project::HEALTH as $hKey => $hLabel): ?>
+                                <label class="pu-health-opt pu-health-<?= $hKey ?>">
+                                    <input type="radio" name="health" value="<?= $hKey ?>" <?= $hSel === $hKey ? 'checked' : '' ?>>
+                                    <?= $hLabel ?>
+                                </label>
+                            <?php endforeach; ?>
+                            <?php if (isset($updateErrors['health'])): ?>
+                                <div class="invalid-feedback"><?= htmlspecialchars($updateErrors['health']) ?></div>
+                            <?php endif; ?>
+                        </fieldset>
+
+                        <div class="form-group">
+                            <label class="form-label" for="puSummary">Progress so far <span class="required-star">*</span></label>
+                            <textarea id="puSummary" name="summary" rows="3" maxlength="2000" required
+                                      class="form-textarea <?= isset($updateErrors['summary']) ? 'is-invalid' : '' ?>"
+                                      placeholder="e.g. Checkout flow is finished and tested; started on the payment gateway."><?= $uOld('summary') ?></textarea>
+                            <?php if (isset($updateErrors['summary'])): ?>
+                                <div class="invalid-feedback"><?= htmlspecialchars($updateErrors['summary']) ?></div>
+                            <?php endif; ?>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="puPendingText">Still pending</label>
+                            <textarea id="puPendingText" name="pending" rows="3" maxlength="2000"
+                                      class="form-textarea <?= isset($updateErrors['pending']) ? 'is-invalid' : '' ?>"
+                                      placeholder="e.g. Payment gateway, order emails, final QA."><?= $uOld('pending') ?></textarea>
+                            <?php if (isset($updateErrors['pending'])): ?>
+                                <div class="invalid-feedback"><?= htmlspecialchars($updateErrors['pending']) ?></div>
+                            <?php endif; ?>
+                        </div>
+
+                        <button type="submit" class="btn-action-primary"><i class="bi bi-send"></i> Post update</button>
+                        <p class="form-help" style="margin-top:0.6rem;">Sets the project's progress to this % and notifies the client.</p>
+                    </form>
+                    <?php endif; ?>
+
+                    <div class="pu-feed">
+                        <?php if (empty($updates)): ?>
+                            <div class="pu-empty">
+                                <i class="bi bi-chat-square-text"></i>
+                                <p><?= $isClient ? 'No progress updates yet. Your freelancer’s reports will appear here.' : 'No updates yet. Post the first one to keep your client in the loop.' ?></p>
+                            </div>
+                        <?php else: ?>
+                            <ol class="pu-timeline">
+                                <?php foreach ($updates as $u): ?>
+                                    <?php $uPct = (float)$u['progress']; $uPctTxt = (string)round($uPct, 2); ?>
+                                    <li class="pu-item">
+                                        <span class="pu-dot pu-health-<?= htmlspecialchars($u['health']) ?>" aria-hidden="true"></span>
+                                        <div class="pu-item-head">
+                                            <strong><?= $uPctTxt ?>% done</strong>
+                                            <span class="pu-health pu-health-<?= htmlspecialchars($u['health']) ?>"><?= Project::HEALTH[$u['health']] ?? '' ?></span>
+                                            <time datetime="<?= htmlspecialchars($u['created_at']) ?>"><?= date('M j, Y · g:i A', strtotime($u['created_at'])) ?></time>
+                                        </div>
+                                        <div class="progress-track pu-bar" role="img" aria-label="<?= $uPctTxt ?>% done, <?= round(100 - $uPct, 2) ?>% pending">
+                                            <div class="progress-fill" style="width: <?= min(100, max(0, $uPct)) ?>%;"></div>
+                                        </div>
+                                        <p class="pu-text"><?= nl2br(htmlspecialchars($u['summary'])) ?></p>
+                                        <?php if (!empty($u['pending'])): ?>
+                                            <div class="pu-pending">
+                                                <span><i class="bi bi-hourglass-split"></i> Still pending</span>
+                                                <p><?= nl2br(htmlspecialchars($u['pending'])) ?></p>
+                                            </div>
+                                        <?php endif; ?>
+                                        <span class="pu-author">by <?= htmlspecialchars($u['author_name']) ?></span>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ol>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </section>
 
         </main>
     </div>

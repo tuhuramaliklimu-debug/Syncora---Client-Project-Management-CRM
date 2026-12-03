@@ -745,3 +745,51 @@
         flex-direction: column;
     }
 }
+
+/* ── Progress Updates (project view) ─────────────────────────────────────── */
+.pu-card { margin-bottom: 2rem; scroll-margin-top: 1rem; }
+.pu-card > .profile-card-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+.pu-card > .profile-card-header h3 { margin: 0; }
+.pu-body { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 1.75rem; align-items: start; }
+.pu-body-readonly { grid-template-columns: 1fr; }
+.pu-form { padding: 1.1rem; border-radius: 12px; background: var(--color-cream, #FFF7D6); border: 1px solid #F3E6B0; }
+.pu-form-title { margin: 0 0 0.9rem; font-size: 0.95rem; color: var(--color-text, #263445); }
+.pu-progress-input { display: flex; align-items: center; gap: 0.75rem; }
+.pu-progress-input input[type="range"] { flex: 1; accent-color: var(--color-primary-dk, #6593BF); }
+.pu-num { display: flex; align-items: center; gap: 0.3rem; font-weight: 600; }
+.pu-num .form-input { width: 5.2rem; text-align: right; }
+.pu-health-pick { border: 0; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.pu-health-pick legend { width: 100%; margin-bottom: 0.4rem; }
+.pu-health-opt { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.7rem; border-radius: 999px; font-size: 0.82rem; font-weight: 600; cursor: pointer; border: 1px solid transparent; }
+.pu-health-opt:has(input:checked) { border-color: currentColor; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9) inset; }
+.pu-health-opt input { accent-color: currentColor; margin: 0; }
+
+.pu-health { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+.pu-health-on_track { background: #DDF3E7; color: #1F6B47; }
+.pu-health-at_risk  { background: #FFF0BF; color: #7A5E08; }
+.pu-health-delayed  { background: #FBE0D6; color: #A4492A; }
+
+.pu-empty { padding: 2rem 1rem; text-align: center; color: var(--color-muted, #687586); }
+.pu-empty i { font-size: 1.8rem; color: #94A3B8; }
+.pu-empty p { margin: 0.5rem 0 0; font-size: 0.88rem; }
+
+.pu-timeline { list-style: none; margin: 0; padding: 0 0 0 1.1rem; border-left: 2px solid var(--color-border, #E8ECF2); }
+.pu-item { position: relative; padding: 0 0 1.4rem 0.9rem; }
+.pu-item:last-child { padding-bottom: 0; }
+.pu-dot { position: absolute; left: -1.55rem; top: 0.2rem; width: 14px; height: 14px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px var(--color-border, #E8ECF2); }
+.pu-dot.pu-health-on_track { background: #47B881; }
+.pu-dot.pu-health-at_risk  { background: #E0B31F; }
+.pu-dot.pu-health-delayed  { background: #D9663F; }
+.pu-item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.pu-item-head strong { font-size: 0.95rem; }
+.pu-item-head time { margin-left: auto; font-size: 0.78rem; color: var(--color-muted, #687586); }
+.pu-bar { width: 100%; max-width: 360px; height: 6px; margin: 0.5rem 0 0.6rem; }
+.pu-text { margin: 0; font-size: 0.88rem; line-height: 1.6; color: #334155; }
+.pu-pending { margin-top: 0.6rem; padding: 0.55rem 0.75rem; border-radius: 10px; background: #F5F8FC; }
+.pu-pending span { font-size: 0.75rem; font-weight: 700; color: #3D6E9E; }
+.pu-pending p { margin: 0.2rem 0 0; font-size: 0.85rem; color: #334155; line-height: 1.55; }
+.pu-author { display: block; margin-top: 0.4rem; font-size: 0.75rem; color: var(--color-muted, #687586); }
+
+@media (max-width: 900px) {
+    .pu-body { grid-template-columns: 1fr; }
+}
