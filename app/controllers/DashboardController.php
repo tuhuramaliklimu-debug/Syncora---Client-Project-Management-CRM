@@ -36,6 +36,8 @@ class DashboardController {
         $recentTasks    = $this->model->getRecentTasks($userId, $role, 5);
         $statusChart    = $this->model->getProjectStatusDistribution($userId, $role);
         $revenueChart   = $this->model->getMonthlyRevenue($userId, $role);
+        $taskChart      = $this->model->getTaskCompletion($userId, $role);
+        $scopeChart     = $this->model->getScopeStats($userId, $role);
 
         // 3. Render dashboard view
         require __DIR__ . '/../views/dashboard/index.php';

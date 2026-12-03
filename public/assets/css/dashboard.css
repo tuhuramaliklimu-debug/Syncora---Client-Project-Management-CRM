@@ -657,6 +657,16 @@ form[aria-busy="true"] { cursor: progress; }
     justify-content: center;
 }
 
+/* KPI strip above a chart */
+.charts-grid > .card-box { min-width: 0; } /* let canvases shrink inside the grid */
+.chart-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .6rem; margin-bottom: 1rem; }
+.chart-kpi { background: #F7F9FC; border: 1px solid var(--color-border); border-radius: 10px; padding: .55rem .7rem; min-width: 0; }
+.chart-kpi strong { display: block; font-size: 1.05rem; font-weight: 700; color: var(--color-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chart-kpi span { font-size: .72rem; color: var(--color-muted); }
+.chart-kpi.is-good strong { color: #2F8F5E; }
+.chart-kpi.is-alert { background: #FDEEEC; border-color: #F5C9C3; }
+.chart-kpi.is-alert strong { color: #C2412F; }
+
 /* ── Two Column Bottom Section ──────────────────────────── */
 .dashboard-columns {
     display: grid;

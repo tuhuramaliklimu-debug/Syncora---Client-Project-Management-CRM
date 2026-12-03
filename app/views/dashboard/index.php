@@ -13,7 +13,7 @@ $hasData = ($stats['total_clients'] > 0 || $stats['active_projects'] > 0 || $sta
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <!-- Syncora Styles -->
-    <link rel="stylesheet" href="<?= Auth::base('assets/css/dashboard.css') ?>">
+    <link rel="stylesheet" href="<?= Auth::base('assets/css/dashboard.css') ?>?v=<?= filemtime(ROOT . '/public/assets/css/dashboard.css') ?>">
 </head>
 <body>
 
@@ -142,6 +142,85 @@ $hasData = ($stats['total_clients'] > 0 || $stats['active_projects'] > 0 || $sta
                     </div>
                     <div class="chart-container">
                         <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Task completion & ScopeGuard statistics -->
+            <?php
+                $taskTotal = $taskChart['to_do'] + $taskChart['in_progress'] + $taskChart['completed'];
+                $taskRate  = $taskTotal ? (int)round($taskChart['completed'] / $taskTotal * 100) : 0;
+            ?>
+            <div class="charts-grid">
+                <div class="card-box">
+                    <div class="card-box-header">
+                        <div>
+                            <h3 class="card-box-title">Task Completion</h3>
+                            <span class="card-box-subtitle">Tasks added vs completed per week (past 8 weeks)</span>
+                        </div>
+                        <a href="<?= Auth::base('tasks') ?>" class="nav-item-link" style="padding:0; font-size:0.82rem;">
+                            View all &rarr;
+                        </a>
+                    </div>
+                    <div class="chart-kpis">
+                        <div class="chart-kpi">
+                            <strong><?= $taskRate ?>%</strong>
+                            <span><?= $taskChart['completed'] ?> of <?= $taskTotal ?> done</span>
+                        </div>
+                        <div class="chart-kpi">
+                            <strong><?= $taskChart['in_progress'] ?></strong>
+                            <span>In progress</span>
+                        </div>
+                        <div class="chart-kpi">
+                            <strong><?= $taskChart['to_do'] ?></strong>
+                            <span>To do</span>
+                        </div>
+                        <div class="chart-kpi <?= $taskChart['overdue'] ? 'is-alert' : '' ?>">
+                            <strong><?= $taskChart['overdue'] ?></strong>
+                            <span>Overdue</span>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="taskChart" role="img"
+                                aria-label="Tasks added and completed per week over the past 8 weeks. <?= $taskRate ?>% of all tasks are complete."></canvas>
+                    </div>
+                </div>
+
+                <div class="card-box">
+                    <div class="card-box-header">
+                        <div>
+                            <h3 class="card-box-title">ScopeGuard Statistics</h3>
+                            <span class="card-box-subtitle">Change requests by status</span>
+                        </div>
+                        <a href="<?= Auth::base('scope-guard') ?>" class="nav-item-link" style="padding:0; font-size:0.82rem;">
+                            View all &rarr;
+                        </a>
+                    </div>
+                    <div class="chart-kpis">
+                        <div class="chart-kpi">
+                            <strong><?= $scopeChart['total'] ?></strong>
+                            <span>Requests</span>
+                        </div>
+                        <div class="chart-kpi">
+                            <strong><?= $scopeChart['approval_rate'] === null ? '—' : $scopeChart['approval_rate'] . '%' ?></strong>
+                            <span>Approval rate</span>
+                        </div>
+                        <div class="chart-kpi is-good">
+                            <strong>$<?= number_format($scopeChart['approved_cost'], 2) ?></strong>
+                            <span>Approved extra</span>
+                        </div>
+                        <div class="chart-kpi">
+                            <strong>+<?= $scopeChart['approved_days'] ?>d</strong>
+                            <span>Approved time</span>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <?php if ($scopeChart['total'] === 0): ?>
+                            <p class="card-box-subtitle">No change requests yet.</p>
+                        <?php else: ?>
+                            <canvas id="scopeChart" role="img"
+                                    aria-label="Change requests: <?= $scopeChart['counts']['pending'] ?> pending review, <?= $scopeChart['counts']['estimated'] ?> awaiting decision, <?= $scopeChart['counts']['approved'] ?> approved, <?= $scopeChart['counts']['rejected'] ?> rejected."></canvas>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
@@ -335,6 +414,61 @@ if (revenueCanvas) {
                     grid: { display: false },
                     ticks: { font: { family: 'Inter', size: 11 } }
                 }
+            }
+        }
+    });
+}
+
+// 3. Task Completion (grouped bars: added vs completed per week)
+const taskData = <?= json_encode($taskChart) ?>;
+const taskCanvas = document.getElementById('taskChart');
+if (taskCanvas) {
+    new Chart(taskCanvas, {
+        type: 'bar',
+        data: {
+            labels: taskData.labels,
+            datasets: [
+                { label: 'Added',     data: taskData.added, backgroundColor: '#ABC6E7', borderRadius: 5, maxBarThickness: 18 },
+                { label: 'Completed', data: taskData.done,  backgroundColor: '#47B881', borderRadius: 5, maxBarThickness: 18 }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Inter', size: 12 } } }
+            },
+            scales: {
+                y: { beginAtZero: true, grid: { color: '#F1F5F9' }, ticks: { precision: 0, font: { family: 'Inter', size: 11 } } },
+                x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 11 } } }
+            }
+        }
+    });
+}
+
+// 4. ScopeGuard (horizontal bars by status)
+const scopeData = <?= json_encode($scopeChart['counts']) ?>;
+const scopeCanvas = document.getElementById('scopeChart');
+if (scopeCanvas) {
+    new Chart(scopeCanvas, {
+        type: 'bar',
+        data: {
+            labels: ['Pending', 'Awaiting', 'Approved', 'Rejected'],
+            datasets: [{
+                data: [scopeData.pending, scopeData.estimated, scopeData.approved, scopeData.rejected],
+                backgroundColor: ['#FFE0BA', '#ABC6E7', '#47B881', '#F2A7A0'],
+                borderRadius: 6,
+                maxBarThickness: 26
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { beginAtZero: true, grid: { color: '#F1F5F9' }, ticks: { precision: 0, font: { family: 'Inter', size: 11 } } },
+                y: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 12 } } }
             }
         }
     });

@@ -227,14 +227,9 @@ class Dashboard {
                        SUM(i.paid_amount) AS total_paid
                 FROM invoices i
                 JOIN projects p ON i.project_id = p.id ";
-        $params = [];
+        [$where, $params] = $this->projectScope($userId, $role);
 
-        if ($role === 'freelancer') {
-            $sql .= "WHERE p.user_id = ? ";
-            $params[] = $userId;
-        }
-
-        $sql .= "GROUP BY month_key";
+        $sql .= $where . " GROUP BY month_key";
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
         $rows = $stmt->fetchAll();
@@ -249,6 +244,105 @@ class Dashboard {
             'labels' => $labels,
             'values' => array_values($data),
         ];
+    }
+
+    /**
+     * Task completion: status mix, overdue count, and tasks added vs completed per week (last 8 weeks).
+     */
+    public function getTaskCompletion(int $userId, string $role): array {
+        [$where, $params] = $this->projectScope($userId, $role);
+        $from = "FROM tasks t JOIN projects p ON t.project_id = p.id ";
+
+        $stmt = $this->db->prepare(
+            "SELECT SUM(t.status = 'to_do') AS to_do,
+                    SUM(t.status = 'in_progress') AS in_progress,
+                    SUM(t.status = 'completed') AS completed,
+                    SUM(t.status <> 'completed' AND t.due_date < CURDATE()) AS overdue
+             $from $where"
+        );
+        $stmt->execute($params);
+        $counts = array_map('intval', $stmt->fetch() ?: []);
+
+        // Week buckets keyed by their Monday
+        $weeks = [];
+        $monday = strtotime('monday this week');
+        for ($i = 7; $i >= 0; $i--) {
+            $weeks[date('Y-m-d', strtotime("-$i weeks", $monday))] = ['added' => 0, 'completed' => 0];
+        }
+        $since = array_key_first($weeks);
+
+        foreach (['added' => 't.created_at', 'completed' => 't.completed_at'] as $key => $col) {
+            $stmt = $this->db->prepare(
+                "SELECT DATE_SUB(DATE($col), INTERVAL WEEKDAY($col) DAY) AS wk, COUNT(*) AS n
+                 $from $where AND $col >= ? GROUP BY wk"
+            );
+            $stmt->execute([...$params, $since]);
+            foreach ($stmt->fetchAll() as $row) {
+                if (isset($weeks[$row['wk']])) {
+                    $weeks[$row['wk']][$key] = (int)$row['n'];
+                }
+            }
+        }
+
+        return [
+            'to_do'       => $counts['to_do'] ?? 0,
+            'in_progress' => $counts['in_progress'] ?? 0,
+            'completed'   => $counts['completed'] ?? 0,
+            'overdue'     => $counts['overdue'] ?? 0,
+            'labels'      => array_map(fn($d) => date('M j', strtotime($d)), array_keys($weeks)),
+            'added'       => array_column($weeks, 'added'),
+            'done'        => array_column($weeks, 'completed'),
+        ];
+    }
+
+    /**
+     * ScopeGuard: change requests by status, plus approved extra value and days.
+     */
+    public function getScopeStats(int $userId, string $role): array {
+        [$where, $params] = $this->projectScope($userId, $role);
+        $stmt = $this->db->prepare(
+            "SELECT s.status, COUNT(*) AS n,
+                    SUM(s.estimated_cost) AS cost, SUM(s.estimated_days) AS days
+             FROM scope_requests s JOIN projects p ON s.project_id = p.id
+             $where GROUP BY s.status"
+        );
+        $stmt->execute($params);
+
+        $counts = ['pending' => 0, 'estimated' => 0, 'approved' => 0, 'rejected' => 0];
+        $approvedCost = 0.0;
+        $approvedDays = 0;
+        foreach ($stmt->fetchAll() as $row) {
+            if (isset($counts[$row['status']])) {
+                $counts[$row['status']] = (int)$row['n'];
+            }
+            if ($row['status'] === 'approved') {
+                $approvedCost = (float)$row['cost'];
+                $approvedDays = (int)$row['days'];
+            }
+        }
+
+        $decided = $counts['approved'] + $counts['rejected'];
+        return [
+            'counts'        => $counts,
+            'total'         => array_sum($counts),
+            'approval_rate' => $decided ? (int)round($counts['approved'] / $decided * 100) : null,
+            'approved_cost' => $approvedCost,
+            'approved_days' => $approvedDays,
+        ];
+    }
+
+    /**
+     * WHERE clause limiting rows (aliased p = projects) to what this role may see.
+     * Returns [sql, params]; always a WHERE so callers can append "AND ...".
+     */
+    private function projectScope(int $userId, string $role): array {
+        if ($role === 'freelancer') {
+            return ['WHERE p.user_id = ?', [$userId]];
+        }
+        if ($role === 'client' || $role === 'customer') {
+            return ['WHERE p.client_id IN (SELECT id FROM clients WHERE client_user_id = ?)', [$userId]];
+        }
+        return ['WHERE 1 = 1', []];
     }
 
     /**

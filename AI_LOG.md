@@ -510,3 +510,21 @@ phase 1 : Authentication
 - New `app/views/milestones/_state.php` (`msState()`, `msNodeIcon()`) shares status, overdue and countdown logic between the index and detail views. `milestones.css` was rewritten. CSS links carry `?v=filemtime`.
 - Clients see the roadmap and detail pages without create, toggle, edit or delete controls (checked over HTTP as client c1).
 - Testing: checked in the browser (desktop index journey + list, detail, create; narrow width). All PHP lint clean. On narrow screens the journey path scrolls sideways inside its card; the page itself does not.
+
+---
+
+## Phase 19: Dashboard — Task Completion & ScopeGuard Charts (2026-12-03)
+
+- **Task Completion card:** completion rate ("60% · 3 of 5 done"), in-progress, to-do and overdue tiles (overdue turns red when > 0). Below them, a grouped bar chart of tasks added vs completed per week for the last 8 weeks.
+- **ScopeGuard Statistics card:** tiles for total requests, approval rate (approved ÷ decided; "—" when nothing is decided yet), approved extra cost and approved extra days. Below them, a horizontal bar chart of requests by status (Pending / Awaiting / Approved / Rejected). With no requests it shows an empty state instead of the chart.
+- Both cards link to their modules and have a text description for screen readers.
+- **Model:** `Dashboard::getTaskCompletion()`, `Dashboard::getScopeStats()`, and a private `projectScope()` that gives every chart the same role filter (freelancer → own projects, client → own client projects, admin → all).
+- **Security fix:** `getMonthlyRevenue()` had no client filter, so a client's dashboard revenue chart showed revenue from every client. It now uses `projectScope()`.
+- **CSS:** `.chart-kpis` / `.chart-kpi` tiles wrap to 2 per row in narrow cards. `.charts-grid > .card-box { min-width: 0 }` stops canvases from widening the grid. The dashboard.css link has `?v=filemtime`.
+- **Testing:** new dashboard e2e suite, 33 checks:
+  - per-role scoping for f1, f2, c1, c2 and admin
+  - overdue rules, 8-week window, rate and money formatting
+  - the client revenue leak is fixed
+  - empty state
+  ScopeGuard (131) and Invoices (106) suites still pass. Checked in the browser.
+- **Noted, not changed:** the Recent Projects / Priority Tasks row (`.dashboard-columns`) overflows sideways at about 1050px wide (pre-existing).
