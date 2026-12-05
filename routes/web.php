@@ -32,6 +32,11 @@ return [
     // ── Dashboard ─────────────────────────────────────────────────────────────
     ['GET',  '/dashboard',            'DashboardController', 'index'],
 
+    // ── My Profile (always the signed-in user) ────────────────────────────────
+    ['GET',  '/profile',              'ProfileController', 'show'],
+    ['POST', '/profile',              'ProfileController', 'update'],
+    ['POST', '/profile/password',     'ProfileController', 'changePassword'],
+
     // ── Clients ───────────────────────────────────────────────────────────────
     ['GET',  '/clients',            'ClientController', 'index'],
     ['GET',  '/clients/create',     'ClientController', 'create'],
