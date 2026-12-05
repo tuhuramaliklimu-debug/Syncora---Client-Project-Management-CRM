@@ -1,0 +1,37 @@
+/* public/assets/css/profile.css — My Profile page (forms reuse clients.css) */
+
+.pf-summary {
+    display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap;
+    background: linear-gradient(120deg, var(--color-cream) 0%, #FFFFFF 55%, #EAF1FA 100%);
+    border: 1px solid var(--color-border); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card); padding: 1.4rem 1.6rem; margin-bottom: 1.5rem;
+}
+.pf-avatar {
+    width: 64px; height: 64px; border-radius: 50%; flex-shrink: 0;
+    display: grid; place-items: center; font-size: 1.6rem; font-weight: 700;
+    background: var(--color-soft-blue); color: #1F2B3A;
+}
+.pf-summary-main { flex: 1 1 200px; min-width: 0; }
+.pf-summary-main h2 { font-size: 1.25rem; font-weight: 700; color: var(--color-text); margin: 0; }
+.pf-summary-main p { margin: .15rem 0 0; color: var(--color-muted); overflow-wrap: anywhere; }
+
+.pf-facts { display: flex; gap: 1.75rem; flex-wrap: wrap; margin: 0; }
+.pf-facts dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--color-muted); }
+.pf-facts dd { margin: .2rem 0 0; font-weight: 600; color: var(--color-text); font-size: .9rem; }
+
+.pf-role { display: inline-block; padding: .15rem .6rem; border-radius: 99px; font-size: .78rem; background: #EAF1FA; color: #3F6E9E; }
+.pf-role-admin { background: var(--color-peach); color: #8A5A14; }
+.pf-role-client, .pf-role-customer { background: var(--color-success-bg); color: #2F8F5E; }
+
+.pf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start; }
+.pf-grid .form-card { margin: 0; min-width: 0; }
+
+.pf-hint { display: block; margin-top: .35rem; font-size: .78rem; color: var(--color-muted); }
+.pf-note {
+    background: var(--color-warning-bg); border: 1px solid #F3E3A8; border-radius: var(--radius-sm);
+    padding: .65rem .8rem; font-size: .85rem; color: #6B5A1E; margin: 0 0 1rem;
+}
+
+@media (max-width: 960px) {
+    .pf-grid { grid-template-columns: 1fr; }
+}
