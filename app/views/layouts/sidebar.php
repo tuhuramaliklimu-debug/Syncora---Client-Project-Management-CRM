@@ -102,13 +102,13 @@ $isActive = function (string $segment) use ($currentUri, $sidebarBase): string {
 
     <!-- User Profile Footer -->
     <div class="sidebar-footer">
-        <div class="user-snippet">
+        <a href="<?= Auth::base('profile') ?>" class="user-snippet user-snippet-link" title="My profile">
             <div class="user-avatar"><?= $userInit ?></div>
             <div class="user-info">
                 <div class="user-info-name" title="<?= $userName ?>"><?= $userName ?></div>
                 <div class="user-info-role"><?= $userRole ?></div>
             </div>
-        </div>
+        </a>
         <a href="<?= Auth::base('logout') ?>" class="btn-logout" title="Log Out">
             <i class="bi bi-box-arrow-right"></i>
         </a>
