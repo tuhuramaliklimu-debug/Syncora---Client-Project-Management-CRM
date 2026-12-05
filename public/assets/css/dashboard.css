@@ -176,6 +176,9 @@ body {
     min-width: 0;
 }
 
+.user-snippet-link { text-decoration: none; color: inherit; border-radius: var(--radius-sm); padding: .2rem .35rem; margin: -.2rem -.35rem; flex: 1; }
+.user-snippet-link:hover, .user-snippet-link:focus-visible { background: rgba(127, 171, 214, .12); }
+
 .user-avatar {
     width: 36px;
     height: 36px;
