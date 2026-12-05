@@ -39,6 +39,7 @@ require ROOT . '/app/controllers/NotificationController.php';
 require ROOT . '/app/controllers/InvoiceController.php';
 require ROOT . '/app/controllers/FileController.php';
 require ROOT . '/app/controllers/ReportController.php';
+require ROOT . '/app/controllers/ProfileController.php';
 
 // Start session once for all requests
 Auth::start();
