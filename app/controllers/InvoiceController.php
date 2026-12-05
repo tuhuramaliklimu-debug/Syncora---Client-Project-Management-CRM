@@ -259,7 +259,10 @@ class InvoiceController {
         $id   = (int)($_POST['invoice_id'] ?? 0);
         $back = 'invoices/view?id=' . $id;
         match ($this->model->sendReminder($id, Auth::id())) {
-            'ok'          => $this->respond(true, 'Payment reminder sent to the client.', $back),
+            'emailed'     => $this->respond(true, 'Payment reminder sent to the client — in the app and by email.', $back),
+            'ok'          => $this->respond(true, Mailer::isConfigured()
+                                ? 'Payment reminder sent in the app, but the email could not be delivered. Check the mail settings in .env.'
+                                : 'Payment reminder sent in the app. Email is not set up yet (add MAIL_* settings to .env).', $back),
             'not_overdue' => $this->respond(false, 'Reminders can only be sent for overdue invoices.', $back, 409),
             'no_client'   => $this->respond(false, 'This client has no portal account, so they cannot be notified.', $back, 409),
             'too_soon'    => $this->respond(false, 'A reminder was already sent in the last ' . Invoice::REMINDER_COOLDOWN_HOURS . ' hours.', $back, 429),

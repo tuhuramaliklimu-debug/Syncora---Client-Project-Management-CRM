@@ -563,3 +563,23 @@ phase 1 : Authentication
 - **Files:** `Invoice.php` (`sendReminder`, `lastReminderAt`, `REMINDER_COOLDOWN_HOURS`), `InvoiceController::remind()`, route `POST /invoices/remind`, `invoices/view.php`, `invoices.css`, and `?v=filemtime` on the invoices.css link.
 - **Testing:** new e2e suite with 30 checks (button visibility per state, send, message content, cooldown and its expiry, every refusal, CSRF, roles, client sees the notification). The Invoices suite (106) still passes. Checked in the browser.
 - **Noted:** PHP and MySQL use different timezones on this machine (the topbar showed Dec 5 while MySQL said Dec 6). That's pre-existing and affects all dates; setting `date.timezone` in php.ini to match MySQL would fix it.
+
+---
+
+## Phase 22: Payment Reminders by Email (2026-12-06)
+
+- Sending a payment reminder now also **emails the client** at their account address. The email has:
+  - Subject: "Payment reminder: INV-… is overdue"
+  - Greeting, balance, how many days late, and a **View invoice** button linking to the invoice
+  - A plain-text version for mail apps that don't show HTML
+- The in-app notification is always saved first. The email goes out after the database commit, so a slow or broken mail server never holds the invoice lock or loses the reminder.
+- The freelancer's success message says whether the email was delivered, or that email isn't set up yet.
+- **New `app/helpers/Mailer.php`:** a small SMTP client (no Composer or PHPMailer; uses PHP's OpenSSL).
+  - Supports STARTTLS (587), SSL (465) and plain (local testing) with AUTH LOGIN.
+  - 10-second timeout; it never throws, and logs failures without the password.
+  - Strips CR/LF from every header value and address (stops header and SMTP injection), encodes UTF-8 subjects and names, dot-stuffs the body, and HTML-escapes the HTML body.
+- **Settings:** `MAIL_HOST`, `MAIL_PORT`, `MAIL_ENCRYPTION`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_FROM_NAME`, plus `APP_URL` for links. They're documented in `.env.example`; the real values go only in `.env` (git-ignored). With `MAIL_HOST` empty, email is off and reminders stay in-app.
+- **Testing:**
+  - New email suite, 25 checks, against a local fake SMTP server. It covers AUTH credentials, envelope, headers, subject, text and HTML body, the APP_URL link, the header-injection attempt, HTML escaping, the not-configured case, the server-down case (in-app reminder still saved, no exception, within timeout) and the recovery case.
+  - The Reminder (30) and Invoices (106) suites still pass.
+- **Not tested:** a real Gmail send (it needs the owner's App Password).

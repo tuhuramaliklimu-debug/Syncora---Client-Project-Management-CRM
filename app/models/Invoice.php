@@ -7,6 +7,7 @@
 
 require_once __DIR__ . '/../config/Database.php';
 require_once __DIR__ . '/../helpers/Money.php';
+require_once __DIR__ . '/../helpers/Mailer.php';
 require_once __DIR__ . '/Notification.php';
 
 class Invoice {
@@ -505,7 +506,8 @@ class Invoice {
     /**
      * Notify the client that an overdue invoice still has a balance.
      * At most one reminder per invoice every REMINDER_COOLDOWN_HOURS (row lock stops double-clicks racing).
-     * @return string 'ok' | 'not_found' | 'not_overdue' | 'no_client' | 'too_soon'
+     * The in-app notification is saved first; the email goes out after commit so SMTP never holds the lock.
+     * @return string 'emailed' | 'ok' (in-app only) | 'not_found' | 'not_overdue' | 'no_client' | 'too_soon'
      */
     public function sendReminder(int $id, int $userId): string {
         $this->db->beginTransaction();
@@ -526,18 +528,44 @@ class Invoice {
 
             $balance = Money::fromCents(Money::toCents($invoice['total_amount']) - Money::toCents($invoice['paid_amount']));
             $days    = (int)((strtotime(date('Y-m-d')) - strtotime($invoice['due_date'])) / 86400);
-            $this->notifications->create((int)$invoice['client_user_id'], 'invoice_reminder',
-                "Payment reminder: {$invoice['invoice_number']} is overdue",
-                sprintf('%s is still due (was due %s, %d day%s ago). Please arrange payment.',
-                    Money::format($balance), date('M j, Y', strtotime($invoice['due_date'])), $days, $days === 1 ? '' : 's'),
-                'invoices/view?id=' . $id, 'invoice', $id);
+            $title   = "Payment reminder: {$invoice['invoice_number']} is overdue";
+            $message = sprintf('%s is still due (was due %s, %d day%s ago). Please arrange payment.',
+                Money::format($balance), date('M j, Y', strtotime($invoice['due_date'])), $days, $days === 1 ? '' : 's');
+            $link    = 'invoices/view?id=' . $id;
+            $this->notifications->create((int)$invoice['client_user_id'], 'invoice_reminder', $title, $message, $link, 'invoice', $id);
 
             $this->db->commit();
-            return 'ok';
         } catch (Throwable $e) {
             $this->db->rollBack();
             throw $e;
         }
+
+        return $this->emailReminder((int)$invoice['client_user_id'], $title, $message, $link) ? 'emailed' : 'ok';
+    }
+
+    /** Email the reminder to the client's account address. False when mail is not set up or sending failed. */
+    private function emailReminder(int $clientUserId, string $title, string $message, string $link): bool {
+        if (!Mailer::isConfigured()) {
+            return false;
+        }
+        $stmt = $this->db->prepare('SELECT name, email FROM users WHERE id = ?');
+        $stmt->execute([$clientUserId]);
+        $to = $stmt->fetch();
+        if (!$to) {
+            return false;
+        }
+
+        $url  = Mailer::url($link);
+        $e    = fn(string $s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+        $text = "Hi {$to['name']},\n\n$message\n\nView the invoice: $url\n\n— Syncora";
+        $html = '<div style="font-family:Arial,sans-serif;color:#263445;max-width:520px">'
+              . '<h2 style="color:#C2412F;font-size:18px">' . $e($title) . '</h2>'
+              . '<p>Hi ' . $e($to['name']) . ',</p><p>' . $e($message) . '</p>'
+              . '<p><a href="' . $e($url) . '" style="display:inline-block;background:#7FABD6;color:#1F2B3A;'
+              . 'padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">View invoice</a></p>'
+              . '<p style="color:#687586;font-size:12px">Sent by Syncora on behalf of your freelancer.</p></div>';
+
+        return Mailer::send($to['email'], $to['name'], $title, $text, $html);
     }
 
     /** When the last payment reminder for this invoice was sent, or null. */
