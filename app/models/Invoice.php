@@ -35,6 +35,9 @@ class Invoice {
     /** Minimum gap between two payment reminders for the same invoice. */
     public const REMINDER_COOLDOWN_HOURS = 24;
 
+    /** Days past due on which cli/send_reminders.php sends an automatic reminder. */
+    public const AUTO_REMINDER_DAYS = [1, 7, 14, 30];
+
     /**
      * Status derived from amounts and due date (PRD 5.8): fully paid → paid;
      * past due with a balance → overdue; some payment → partially paid; else unpaid.
@@ -566,6 +569,30 @@ class Invoice {
               . '<p style="color:#687586;font-size:12px">Sent by Syncora on behalf of your freelancer.</p></div>';
 
         return Mailer::send($to['email'], $to['name'], $title, $text, $html);
+    }
+
+    /**
+     * Overdue invoices with a balance whose client has a portal account, plus how many
+     * reminders (manual or automatic) each has already had. Used by cli/send_reminders.php.
+     */
+    public function getAutoReminderCandidates(): array {
+        return $this->db->query(
+            "SELECT i.id, i.invoice_number, i.due_date, p.user_id AS owner_id,
+                    (SELECT COUNT(*) FROM notifications n
+                      WHERE n.type = 'invoice_reminder' AND n.entity_type = 'invoice' AND n.entity_id = i.id) AS reminders_sent
+             FROM invoices i
+             JOIN projects p ON p.id = i.project_id
+             JOIN clients c  ON c.id = i.client_id
+             WHERE i.paid_amount < i.total_amount
+               AND i.due_date < CURDATE()
+               AND c.client_user_id IS NOT NULL
+             ORDER BY i.due_date, i.id"
+        )->fetchAll();
+    }
+
+    /** How many AUTO_REMINDER_DAYS steps an invoice this many days late has reached. */
+    public static function reminderStepsReached(int $daysLate): int {
+        return count(array_filter(self::AUTO_REMINDER_DAYS, fn(int $d) => $daysLate >= $d));
     }
 
     /** When the last payment reminder for this invoice was sent, or null. */

@@ -583,3 +583,24 @@ phase 1 : Authentication
   - New email suite, 25 checks, against a local fake SMTP server. It covers AUTH credentials, envelope, headers, subject, text and HTML body, the APP_URL link, the header-injection attempt, HTML escaping, the not-configured case, the server-down case (in-app reminder still saved, no exception, within timeout) and the recovery case.
   - The Reminder (30) and Invoices (106) suites still pass.
 - **Not tested:** a real Gmail send (it needs the owner's App Password).
+
+---
+
+## Phase 23: Automatic Payment Reminders (2026-12-06)
+
+- New script `cli/send_reminders.php` sends payment reminders automatically when an overdue invoice reaches **1, 7, 14 and 30 days late** (`Invoice::AUTO_REMINDER_DAYS`).
+  - It reuses `Invoice::sendReminder()`, so the same rules apply: owner, still overdue, client has a portal account, 24-hour cooldown, in-app + email.
+- **Safe to run often:** an invoice gets a new reminder only when it has had fewer reminders than schedule steps reached. Manual "Send reminder" clicks count, so a client is never double-reminded.
+  - Each run sends at most one reminder per invoice. An invoice found 8 days late with no reminders gets one today and the next one tomorrow, not two at once.
+- `--dry-run` lists what would be sent without sending. Output ends with "Done: X emailed, Y in-app only, Z skipped, N failed." The exit code is 1 if anything failed.
+- **Security:** the script exits with 404 unless run from the command line, so visiting `/Syncora/cli/send_reminders.php` in a browser does nothing.
+- **Schedule it** (Windows, once; XAMPP's MySQL must be running at that time). Run in Command Prompt:
+  ```
+  schtasks /Create /TN "Syncora Payment Reminders" /SC DAILY /ST 09:00 /TR "cmd /c \"C:\xampp\php\php.exe C:\xampp\htdocs\Syncora\cli\send_reminders.php >> C:\xampp\htdocs\Syncora\storage\logs\reminders.log 2>&1\""
+  ```
+  - Run it now: `schtasks /Run /TN "Syncora Payment Reminders"`
+  - Remove it: `schtasks /Delete /TN "Syncora Payment Reminders" /F`
+- **Testing:** new suite with 18 checks:
+  - step boundaries, dry run
+  - every invoice state (1 day, 8 days with and without earlier reminders, all steps done, 29 vs 30 days, paid, not yet due, due today, no portal account, reminded 2h ago)
+  - summary output, same-day rerun sends nothing, next-day catch-up, other freelancer's invoice, web access gives 404
