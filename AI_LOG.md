@@ -528,3 +528,19 @@ phase 1 : Authentication
   - empty state
   ScopeGuard (131) and Invoices (106) suites still pass. Checked in the browser.
 - **Noted, not changed:** the Recent Projects / Priority Tasks row (`.dashboard-columns`) overflows sideways at about 1050px wide (pre-existing).
+
+---
+
+## Phase 20: Profile Management (2026-12-06)
+
+- New **My Profile** page (`GET /profile`), reached by clicking your name or avatar at the bottom of the sidebar. Works for every role.
+  - **Account summary:** initial avatar, name, email, role badge, member-since date, and sign-in method (email & password and/or Google).
+  - **Personal details** (`POST /profile`): name (required, ≤100), email (valid, ≤150, not used by another account), phone (optional; digits, spaces, + - ( ) .). Saving also updates the name in the sidebar and topbar.
+  - **Change password** (`POST /profile/password`): current password must match, new one is ≥ 8 characters and different from the current one, confirmation must match. The new password is stored with `password_hash()` and the session ID is regenerated.
+  - Google-only accounts see **Set a Password** without the current-password field, so they can add email login.
+- **Security:**
+  - The controller only ever edits `Auth::id()`. There is no user ID in the URL or form, so another user's profile can't be reached by changing the URL.
+  - CSRF is checked; all output is HTML-escaped; validation is server-side.
+  - Failed submits return 422, keep what was typed (except passwords) and mark the field `aria-invalid`.
+- **New files:** `ProfileController`, `views/profile/index.php`, `assets/css/profile.css`. Also added `User::findById()`, `User::updateProfile()` and `User::updatePassword()`, plus 3 routes, and the sidebar user block is now a link (`.user-snippet-link`).
+- **Testing:** new e2e suite with 45 checks (guest blocked, prefill, update, session name, every validation error, XSS, CSRF, attempt to edit another user ignored, password change, old/new login, Google-only set-password flow, admin and client access). Checked in the browser.
