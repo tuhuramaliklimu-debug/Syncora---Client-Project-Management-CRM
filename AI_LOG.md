@@ -647,3 +647,17 @@ phase 1 : Authentication
 - **Testing:**
   - Invoices (106), Reminder (30) and Email (25) suites pass.
   - Checked by screenshot: the list, an overdue invoice, the edit form, and the list at phone width (no horizontal overflow).
+
+---
+
+## Phase 26: Fix — Project Recalculate Access Check (2026-12-06)
+
+- **Bug:** `POST /projects/recalculate` only checked that someone was logged in. Any user, including another freelancer or a client, could recalculate the progress of any project by sending its id.
+- **Fix:** it now uses the same guards as the other project actions.
+  - Clients are refused (read-only).
+  - The project must belong to the freelancer (admins can act on any project).
+  - Otherwise: "Project not found or access denied."
+- **Testing:** new 11-check suite.
+  - Covers another freelancer, the project's own client, a missing project, a bad CSRF token, the owner and an admin.
+  - Against the old code, 5 checks fail; with the fix, all 11 pass.
+  - The Invoices suite (106) still passes.

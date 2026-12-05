@@ -403,7 +403,7 @@ class ProjectController {
      * POST /projects/recalculate — Recompute progress percentage from tasks
      */
     public function recalculate(): void {
-        $this->authorize();
+        $this->authorizeWrite();
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             Auth::redirect('projects');
@@ -412,10 +412,14 @@ class ProjectController {
         Auth::csrfCheck();
 
         $id = (int)($_POST['id'] ?? 0);
-        if ($id > 0) {
-            $progress = $this->model->recalculateProgress($id);
-            Auth::setFlash('success', "Project progress recalculated to " . number_format($progress, 1) . "%.");
+        // Only the owning freelancer (or an admin) may touch this project.
+        if ($id <= 0 || !$this->model->findById($id, Auth::id(), Auth::role())) {
+            Auth::setFlash('error', 'Project not found or access denied.');
+            Auth::redirect('projects');
         }
+
+        $progress = $this->model->recalculateProgress($id);
+        Auth::setFlash('success', "Project progress recalculated to " . number_format($progress, 1) . "%.");
 
         Auth::redirect('projects/view?id=' . $id);
     }
