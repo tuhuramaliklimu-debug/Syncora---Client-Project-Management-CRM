@@ -551,24 +551,11 @@ class Invoice {
         if (!Mailer::isConfigured()) {
             return false;
         }
-        $stmt = $this->db->prepare('SELECT name, email FROM users WHERE id = ?');
+        $stmt = $this->db->prepare("SELECT name, email FROM users WHERE id = ? AND status = 'active'");
         $stmt->execute([$clientUserId]);
         $to = $stmt->fetch();
-        if (!$to) {
-            return false;
-        }
 
-        $url  = Mailer::url($link);
-        $e    = fn(string $s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
-        $text = "Hi {$to['name']},\n\n$message\n\nView the invoice: $url\n\n— Syncora";
-        $html = '<div style="font-family:Arial,sans-serif;color:#263445;max-width:520px">'
-              . '<h2 style="color:#C2412F;font-size:18px">' . $e($title) . '</h2>'
-              . '<p>Hi ' . $e($to['name']) . ',</p><p>' . $e($message) . '</p>'
-              . '<p><a href="' . $e($url) . '" style="display:inline-block;background:#7FABD6;color:#1F2B3A;'
-              . 'padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">View invoice</a></p>'
-              . '<p style="color:#687586;font-size:12px">Sent by Syncora on behalf of your freelancer.</p></div>';
-
-        return Mailer::send($to['email'], $to['name'], $title, $text, $html);
+        return $to ? Notification::sendEmail($to['email'], $to['name'], $title, $message, $link) : false;
     }
 
     /**

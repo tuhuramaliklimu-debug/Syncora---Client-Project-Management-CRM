@@ -604,3 +604,25 @@ phase 1 : Authentication
   - step boundaries, dry run
   - every invoice state (1 day, 8 days with and without earlier reminders, all steps done, 29 vs 30 days, paid, not yet due, due today, no portal account, reminded 2h ago)
   - summary output, same-day rerun sends nothing, next-day catch-up, other freelancer's invoice, web access gives 404
+
+---
+
+## Phase 24: Every Notification Also Sent by Email (2026-12-06)
+
+- Every in-app notification is now also emailed to the person it's for (client, freelancer or admin), at their account email. This covers every type in the app:
+  - new invoice and payment received
+  - payment reminders (manual and automatic)
+  - ScopeGuard request submitted, estimate ready, approved and rejected
+  - project progress updates
+- Done in one place, `Notification::create()`, so any future notification type is emailed automatically.
+- **Safety:**
+  - Emails are sent when the request ends, after the database work is committed. If an action rolls back or crashes mid-transaction, no email goes out for a notification that never existed.
+  - Inactive or suspended users get no email.
+  - With email off (no `MAIL_HOST`), the app works exactly as before, in-app only.
+  - A broken mail server never breaks the action; the failure is logged.
+  - Payment reminders still email right away (so the freelancer's message can say whether it was delivered) and aren't emailed a second time.
+- **Shared email layout** `Notification::sendEmail()`: greeting, title, message, and an **Open in Syncora** button linking to the item. The reminder email uses it too, replacing its own template.
+- **Testing:** ran the ScopeGuard (131), Invoices (106), Progress updates (36) and Reminder (30) suites with email on and a fake mail server, then checked that every notification produced exactly one email to the right person with the right subject. ScopeGuard 8/8, Invoices 7/7, Progress 4/4, Reminders 3/3 matched. Also ran:
+  - the email suite (25)
+  - a new edge-case suite (8): commit, rollback, crash, two in one request, inactive user, email off, no double reminder, server down
+- **Known limit:** the user waits about a second per email at the end of the action, because sending happens inline. Moving it to a background queue would remove the wait if needed.
