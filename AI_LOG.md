@@ -661,3 +661,20 @@ phase 1 : Authentication
   - Covers another freelancer, the project's own client, a missing project, a bad CSRF token, the owner and an admin.
   - Against the old code, 5 checks fail; with the fix, all 11 pass.
   - The Invoices suite (106) still passes.
+
+---
+
+## Phase 27: Fix — One Timezone for PHP and MySQL (2026-12-06)
+
+- **Bug:** PHP used XAMPP's default `Europe/Berlin` (from `php.ini`) while MySQL used the system zone `Asia/Dhaka`, 5 hours apart. For those hours each night the two disagreed on today's date, so:
+  - "overdue" checks, reminder days and payment-date limits could be off by a day
+  - dates written by PHP didn't match dates written by MySQL
+- **Fix:**
+  - `env.php` sets PHP's timezone from `APP_TIMEZONE` in `.env`. The default is `Asia/Dhaka`, and an invalid value falls back to it.
+  - `Database::connect()` sets MySQL's session `time_zone` to the same offset (e.g. `+06:00`). It uses an offset because XAMPP's MySQL has no named-zone tables.
+  - The web app and the reminder script (`cli/send_reminders.php`) both load `env.php`, so both use the same clock.
+  - Existing data is unaffected: MySQL was already on Dhaka time, and only PHP's clock moved.
+- `.env.example` documents `APP_TIMEZONE`.
+- **Testing:**
+  - PHP and MySQL report the same date and time for Dhaka and for New York, and an invalid zone falls back to Dhaka.
+  - Date-sensitive suites rerun: Invoices, Reminder, Automatic reminders, Email, Notification edge cases, Reports, Dashboard, Project recalculate, ScopeGuard.
