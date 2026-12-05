@@ -237,7 +237,10 @@
     margin-bottom: 1.25rem;
 }
 
-.inv-alert-overdue { background: var(--color-danger-bg); color: #8E2F2B; border: 1px solid #F3C4C2; }
+.inv-alert-overdue { background: var(--color-danger-bg); color: #8E2F2B; border: 1px solid #F3C4C2; flex-wrap: wrap; }
+.inv-reminder { margin-left: auto; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.inv-reminder small { font-size: .78rem; opacity: .85; }
+.inv-remind-btn { border-color: #E9A9A4; color: #8E2F2B; padding: .4rem .8rem; font-size: .82rem; }
 .inv-alert-paid { background: var(--color-success-bg); color: #2E5E45; border: 1px solid #B7E4CD; margin: 0; }
 
 .inv-detail-grid {

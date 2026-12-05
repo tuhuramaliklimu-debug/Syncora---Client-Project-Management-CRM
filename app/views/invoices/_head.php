@@ -10,6 +10,6 @@
 <link rel="stylesheet" href="<?= Auth::base('assets/css/dashboard.css') ?>">
 <link rel="stylesheet" href="<?= Auth::base('assets/css/clients.css') ?>">
 <link rel="stylesheet" href="<?= Auth::base('assets/css/projects.css') ?>">
-<link rel="stylesheet" href="<?= Auth::base('assets/css/invoices.css') ?>">
+<link rel="stylesheet" href="<?= Auth::base('assets/css/invoices.css') ?>?v=<?= filemtime(ROOT . '/public/assets/css/invoices.css') ?>">
 <script src="<?= Auth::base('assets/js/forms.js') ?>" defer></script>
 <script src="<?= Auth::base('assets/js/invoices.js') ?>" defer></script>

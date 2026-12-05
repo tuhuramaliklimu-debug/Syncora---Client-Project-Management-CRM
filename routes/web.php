@@ -131,6 +131,7 @@ return [
     ['POST', '/invoices/delete',         'InvoiceController', 'delete'],
     ['POST', '/invoices/payment',        'InvoiceController', 'recordPayment'],
     ['POST', '/invoices/payment/delete', 'InvoiceController', 'deletePayment'],
+    ['POST', '/invoices/remind',         'InvoiceController', 'remind'],
     // Short link used by the client profile page — keep after the fixed paths above
     ['GET',  '/invoices/{id}',           'InvoiceController', 'view'],
 

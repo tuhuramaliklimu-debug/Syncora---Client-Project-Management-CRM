@@ -31,6 +31,9 @@ class Invoice {
 
     public const PER_PAGE = 10;
 
+    /** Minimum gap between two payment reminders for the same invoice. */
+    public const REMINDER_COOLDOWN_HOURS = 24;
+
     /**
      * Status derived from amounts and due date (PRD 5.8): fully paid → paid;
      * past due with a balance → overdue; some payment → partially paid; else unpaid.
@@ -499,7 +502,67 @@ class Invoice {
         }
     }
 
+    /**
+     * Notify the client that an overdue invoice still has a balance.
+     * At most one reminder per invoice every REMINDER_COOLDOWN_HOURS (row lock stops double-clicks racing).
+     * @return string 'ok' | 'not_found' | 'not_overdue' | 'no_client' | 'too_soon'
+     */
+    public function sendReminder(int $id, int $userId): string {
+        $this->db->beginTransaction();
+        try {
+            $invoice = $this->lockOwned($id, $userId);
+            $result = match (true) {
+                !$invoice => 'not_found',
+                self::computeStatus(Money::toCents($invoice['total_amount']), Money::toCents($invoice['paid_amount']),
+                    $invoice['due_date']) !== 'overdue' => 'not_overdue',
+                !$invoice['client_user_id'] => 'no_client',
+                $this->remindedWithinCooldown($id) => 'too_soon',
+                default => 'ok',
+            };
+            if ($result !== 'ok') {
+                $this->db->rollBack();
+                return $result;
+            }
+
+            $balance = Money::fromCents(Money::toCents($invoice['total_amount']) - Money::toCents($invoice['paid_amount']));
+            $days    = (int)((strtotime(date('Y-m-d')) - strtotime($invoice['due_date'])) / 86400);
+            $this->notifications->create((int)$invoice['client_user_id'], 'invoice_reminder',
+                "Payment reminder: {$invoice['invoice_number']} is overdue",
+                sprintf('%s is still due (was due %s, %d day%s ago). Please arrange payment.',
+                    Money::format($balance), date('M j, Y', strtotime($invoice['due_date'])), $days, $days === 1 ? '' : 's'),
+                'invoices/view?id=' . $id, 'invoice', $id);
+
+            $this->db->commit();
+            return 'ok';
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    /** When the last payment reminder for this invoice was sent, or null. */
+    public function lastReminderAt(int $invoiceId): ?string {
+        $stmt = $this->db->prepare(
+            "SELECT MAX(created_at) FROM notifications
+             WHERE type = 'invoice_reminder' AND entity_type = 'invoice' AND entity_id = ?"
+        );
+        $stmt->execute([$invoiceId]);
+        return $stmt->fetchColumn() ?: null;
+    }
+
     // ── Internals ─────────────────────────────────────────────────────────────
+
+    /** Cooldown check uses the DB clock, the same clock that stamped created_at. */
+    private function remindedWithinCooldown(int $invoiceId): bool {
+        $stmt = $this->db->prepare(
+            "SELECT 1 FROM notifications
+             WHERE type = 'invoice_reminder' AND entity_type = 'invoice' AND entity_id = ?
+               AND created_at > NOW() - INTERVAL " . self::REMINDER_COOLDOWN_HOURS . " HOUR
+             LIMIT 1"
+        );
+        $stmt->execute([$invoiceId]);
+        return (bool)$stmt->fetchColumn();
+    }
 
     /**
      * Lock an invoice belonging to the freelancer's project. Call inside a transaction.

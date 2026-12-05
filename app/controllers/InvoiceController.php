@@ -95,6 +95,7 @@ class InvoiceController {
         $items     = $this->model->getItems((int)$invoice['id']);
         $payments  = $this->model->getPayments((int)$invoice['id']);
         $canManage = Auth::role() === 'freelancer' && (int)$invoice['freelancer_id'] === Auth::id();
+        $lastReminder = $canManage ? $this->model->lastReminderAt((int)$invoice['id']) : null;
 
         require __DIR__ . '/../views/invoices/view.php';
     }
@@ -245,6 +246,24 @@ class InvoiceController {
             'already_paid' => $this->respond(false, 'This invoice is already fully paid.', $back, 409),
             'exceeds'      => $this->respond(false, 'The payment exceeds the outstanding balance. Please reload and try again.', $back, 409),
             default        => $this->deny('Invoice not found or access denied.', 404, 'invoices'),
+        };
+    }
+
+    /**
+     * POST /invoices/remind — notify the client about an overdue balance
+     */
+    public function remind(): void {
+        $this->authorizeManage();
+        $this->requirePost('invoices');
+
+        $id   = (int)($_POST['invoice_id'] ?? 0);
+        $back = 'invoices/view?id=' . $id;
+        match ($this->model->sendReminder($id, Auth::id())) {
+            'ok'          => $this->respond(true, 'Payment reminder sent to the client.', $back),
+            'not_overdue' => $this->respond(false, 'Reminders can only be sent for overdue invoices.', $back, 409),
+            'no_client'   => $this->respond(false, 'This client has no portal account, so they cannot be notified.', $back, 409),
+            'too_soon'    => $this->respond(false, 'A reminder was already sent in the last ' . Invoice::REMINDER_COOLDOWN_HOURS . ' hours.', $back, 429),
+            default       => $this->deny('Invoice not found or access denied.', 404, 'invoices'),
         };
     }
 

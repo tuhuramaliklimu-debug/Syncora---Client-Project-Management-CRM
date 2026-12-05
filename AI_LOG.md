@@ -544,3 +544,22 @@ phase 1 : Authentication
   - Failed submits return 422, keep what was typed (except passwords) and mark the field `aria-invalid`.
 - **New files:** `ProfileController`, `views/profile/index.php`, `assets/css/profile.css`. Also added `User::findById()`, `User::updateProfile()` and `User::updatePassword()`, plus 3 routes, and the sidebar user block is now a link (`.user-snippet-link`).
 - **Testing:** new e2e suite with 45 checks (guest blocked, prefill, update, session name, every validation error, XSS, CSRF, attempt to edit another user ignored, password change, old/new login, Google-only set-password flow, admin and client access). Checked in the browser.
+
+---
+
+## Phase 21: Invoice Payment Reminders (2026-12-06)
+
+- An overdue invoice's red banner now has a **Send reminder** button for the freelancer who owns it.
+  - After a confirm dialog, the client gets an in-app notification (`invoice_reminder`): "Payment reminder: INV-… is overdue — ৳X is still due (was due …, N days ago). Please arrange payment.", linking to the invoice.
+  - The banner shows when the last reminder was sent.
+  - If the client has no portal account, the banner says so instead of showing the button.
+- **Rules, enforced on the server in `Invoice::sendReminder()`:**
+  - Only the owning freelancer can send (clients and admins get 403; other freelancers' invoices give 404).
+  - The invoice must really be overdue (unpaid or not-yet-due → 409).
+  - The client needs a portal account (otherwise 409).
+  - At most one reminder per invoice per 24 hours (429). This is checked against the database clock inside a row lock, so double-clicks can't send two.
+  - CSRF is checked.
+- No schema change: reminders are rows in `notifications`, and the "last reminder" time and cooldown are read from them.
+- **Files:** `Invoice.php` (`sendReminder`, `lastReminderAt`, `REMINDER_COOLDOWN_HOURS`), `InvoiceController::remind()`, route `POST /invoices/remind`, `invoices/view.php`, `invoices.css`, and `?v=filemtime` on the invoices.css link.
+- **Testing:** new e2e suite with 30 checks (button visibility per state, send, message content, cooldown and its expiry, every refusal, CSRF, roles, client sees the notification). The Invoices suite (106) still passes. Checked in the browser.
+- **Noted:** PHP and MySQL use different timezones on this machine (the topbar showed Dec 5 while MySQL said Dec 6). That's pre-existing and affects all dates; setting `date.timezone` in php.ini to match MySQL would fix it.

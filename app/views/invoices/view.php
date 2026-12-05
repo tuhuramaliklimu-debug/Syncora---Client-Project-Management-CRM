@@ -55,6 +55,22 @@ $daysOverdue = $status === 'overdue' ? (int)(new DateTime($invoice['due_date']))
                 <div class="inv-alert inv-alert-overdue no-print">
                     <i class="bi bi-exclamation-octagon-fill"></i>
                     <span><strong><?= Money::format($balance) ?></strong> is <?= $daysOverdue ?> day<?= $daysOverdue === 1 ? '' : 's' ?> overdue (due <?= $date($invoice['due_date']) ?>).</span>
+                    <?php if ($canManage && $invoice['client_user_id']): ?>
+                        <span class="inv-reminder">
+                            <?php if ($lastReminder): ?>
+                                <small>Last reminder: <?= date('M j, g:i A', strtotime($lastReminder)) ?></small>
+                            <?php endif; ?>
+                            <form method="POST" action="<?= Auth::base('invoices/remind') ?>" data-async
+                                  data-confirm="Send <?= htmlspecialchars($invoice['client_name']) ?> a payment reminder for <?= htmlspecialchars(Money::format($balance)) ?>?"
+                                  data-confirm-label="Send Reminder">
+                                <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
+                                <input type="hidden" name="invoice_id" value="<?= $invoiceId ?>">
+                                <button type="submit" class="btn-secondary inv-remind-btn"><i class="bi bi-bell"></i> Send reminder</button>
+                            </form>
+                        </span>
+                    <?php elseif ($canManage): ?>
+                        <small class="inv-reminder">No client portal account — remind them directly.</small>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
 
