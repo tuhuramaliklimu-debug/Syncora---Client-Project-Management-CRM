@@ -25,6 +25,8 @@ class Database {
                         PDO::ATTR_EMULATE_PREPARES   => false,
                     ]
                 );
+                // Match PHP's timezone (set in env.php). An offset, because XAMPP's MySQL has no named-zone tables.
+                self::$conn->exec("SET time_zone = '" . date('P') . "'");
             } catch (PDOException $e) {
                 http_response_code(500);
                 die('<div style="font-family:Inter,-apple-system,sans-serif;max-width:540px;margin:5rem auto;padding:2rem;background:#FFFFFF;border-radius:14px;border:1px solid #E8ECF2;box-shadow:0 8px 24px rgba(38,52,69,0.08);color:#263445;">
