@@ -37,23 +37,45 @@ $date       = fn(string $d): string => date('M j, Y', strtotime($d));
         <main class="content-area">
             <?php require __DIR__ . '/../layouts/flash.php'; ?>
 
-            <div class="module-header">
-                <div class="module-title-group">
+            <?php
+                $invoiced   = (float)$stats['invoiced'];
+                $pctOf      = fn(float $v): float => $invoiced > 0 ? max(0, min(100, round($v / $invoiced * 100, 1))) : 0;
+                $paidPct    = $pctOf((float)$stats['collected']);
+                $overduePct = min($pctOf((float)$stats['overdue_amount']), 100 - $paidPct);
+                $duePct     = max(0, min($pctOf((float)$stats['outstanding']), 100 - $paidPct) - $overduePct);
+            ?>
+            <section class="inv-hero">
+                <div class="inv-hero-main">
+                    <span class="inv-eyebrow"><i class="bi bi-receipt"></i> Billing</span>
                     <h1>Invoices</h1>
                     <p>
                         <?= $isClient
                             ? 'Your invoices, payments and outstanding balances.'
                             : 'Bill clients, record payments and keep track of what is outstanding.' ?>
                     </p>
-                </div>
-                <?php if ($canManage): ?>
-                    <div class="module-actions">
+                    <?php if ($canManage): ?>
                         <a href="<?= Auth::base('invoices/create' . ($filters['project_id'] ? '?project_id=' . $filters['project_id'] : '')) ?>" class="btn-action-primary">
                             <i class="bi bi-plus-lg"></i> <span>New Invoice</span>
                         </a>
+                    <?php endif; ?>
+                </div>
+                <div class="inv-hero-meter">
+                    <div class="inv-meter-head">
+                        <span>Collection rate</span>
+                        <strong><?= rtrim(rtrim(number_format($paidPct, 1), '0'), '.') ?>%</strong>
                     </div>
-                <?php endif; ?>
-            </div>
+                    <div class="inv-meter" role="img" aria-label="<?= $paidPct ?>% of invoiced amount collected">
+                        <span class="inv-meter-paid" style="width: <?= $paidPct ?>%"></span>
+                        <span class="inv-meter-due" style="width: <?= $duePct ?>%"></span>
+                        <span class="inv-meter-overdue" style="width: <?= $overduePct ?>%"></span>
+                    </div>
+                    <ul class="inv-meter-legend">
+                        <li><i class="inv-dot inv-dot-paid"></i> Collected</li>
+                        <li><i class="inv-dot inv-dot-due"></i> Awaiting</li>
+                        <li><i class="inv-dot inv-dot-overdue"></i> Overdue</li>
+                    </ul>
+                </div>
+            </section>
 
             <div class="stats-grid inv-stats">
                 <div class="stat-card">
@@ -175,14 +197,21 @@ $date       = fn(string $d): string => date('M j, Y', strtotime($d));
                                 <?php
                                     $url     = Auth::base('invoices/view?id=' . (int)$inv['id']);
                                     $balance = (float)$inv['balance'];
+                                    $rowTotal = (float)$inv['total_amount'];
+                                    $rowPaid  = $rowTotal > 0 ? max(0, min(100, round(($rowTotal - $balance) / $rowTotal * 100))) : 0;
                                 ?>
-                                <tr>
+                                <tr class="inv-row inv-row-<?= htmlspecialchars($inv['status']) ?>">
                                     <td data-label="Invoice">
                                         <a href="<?= $url ?>" class="inv-number-link"><?= htmlspecialchars($inv['invoice_number']) ?></a>
                                     </td>
                                     <td data-label="Client">
-                                        <strong><?= htmlspecialchars($inv['client_name']) ?></strong>
-                                        <span class="inv-muted"><?= htmlspecialchars($inv['project_title']) ?></span>
+                                        <div class="inv-client">
+                                            <span class="inv-avatar" aria-hidden="true"><?= htmlspecialchars(mb_strtoupper(mb_substr($inv['client_name'], 0, 1))) ?></span>
+                                            <div>
+                                                <strong><?= htmlspecialchars($inv['client_name']) ?></strong>
+                                                <span class="inv-muted"><?= htmlspecialchars($inv['project_title']) ?></span>
+                                            </div>
+                                        </div>
                                     </td>
                                     <td data-label="Due">
                                         <span class="<?= $inv['status'] === 'overdue' ? 'inv-text-danger' : '' ?>"><?= $date($inv['due_date']) ?></span>
@@ -191,6 +220,7 @@ $date       = fn(string $d): string => date('M j, Y', strtotime($d));
                                     <td data-label="Total" class="num"><?= Money::format((float)$inv['total_amount']) ?></td>
                                     <td data-label="Balance" class="num">
                                         <strong class="<?= $balance > 0 ? '' : 'inv-text-success' ?>"><?= Money::format($balance) ?></strong>
+                                        <span class="inv-mini-bar" title="<?= $rowPaid ?>% paid"><span style="width: <?= $rowPaid ?>%"></span></span>
                                     </td>
                                     <td data-label="Status">
                                         <span class="inv-badge inv-badge-<?= htmlspecialchars($inv['status']) ?>"><?= Invoice::STATUSES[$inv['status']] ?? htmlspecialchars($inv['status']) ?></span>

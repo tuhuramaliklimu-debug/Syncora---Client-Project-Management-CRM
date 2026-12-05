@@ -626,3 +626,24 @@ phase 1 : Authentication
   - the email suite (25)
   - a new edge-case suite (8): commit, rollback, crash, two in one request, inactive user, email off, no double reminder, server down
 - **Known limit:** the user waits about a second per email at the end of the action, because sending happens inline. Moving it to a background queue would remove the wait if needed.
+
+---
+
+## Phase 25: Invoice Visual Redesign (2026-12-06)
+
+- **List page:**
+  - New hero banner (cream-to-blue) with a **collection rate** meter showing collected, awaiting and overdue as one bar.
+  - Rows get a coloured left edge by status, a client initial and a small paid-progress bar under the balance.
+  - Status badges get a dot.
+  - On phones, the cards keep the status edge.
+- **Invoice view:**
+  - The document has a status-coloured top band and a bolder "INVOICE" title.
+  - The Payment Summary now opens with a large **Balance due** figure ("8 days past due", "Due …" or "Paid in full").
+  - The overdue banner is more prominent.
+- **Create / edit:**
+  - Line items sit in their own panel.
+  - The live totals are a dark receipt-style card that stays in view while scrolling (on wide screens).
+- No behaviour changes: same forms, filters, actions, JS hooks and print layout. Only `index.php`, `view.php` and `invoices.css` changed.
+- **Testing:**
+  - Invoices (106), Reminder (30) and Email (25) suites pass.
+  - Checked by screenshot: the list, an overdue invoice, the edit form, and the list at phone width (no horizontal overflow).

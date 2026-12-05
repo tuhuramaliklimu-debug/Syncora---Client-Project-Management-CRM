@@ -76,7 +76,7 @@ $daysOverdue = $status === 'overdue' ? (int)(new DateTime($invoice['due_date']))
 
             <div class="inv-detail-grid">
                 <!-- Invoice document (printable) -->
-                <article class="inv-document" aria-label="Invoice <?= htmlspecialchars($invoice['invoice_number']) ?>">
+                <article class="inv-document inv-doc-<?= htmlspecialchars($status) ?>" aria-label="Invoice <?= htmlspecialchars($invoice['invoice_number']) ?>">
                     <header class="inv-doc-header">
                         <div>
                             <div class="inv-doc-brand"><i class="bi bi-layers-half"></i> <?= htmlspecialchars($invoice['freelancer_name']) ?></div>
@@ -148,6 +148,19 @@ $daysOverdue = $status === 'overdue' ? (int)(new DateTime($invoice['due_date']))
                     <section class="profile-card">
                         <div class="profile-card-header"><h3><i class="bi bi-cash-coin"></i> Payment Summary</h3></div>
                         <div class="profile-card-body">
+                            <div class="inv-balance-hero inv-balance-<?= htmlspecialchars($status) ?>">
+                                <span><?= $balance > 0 ? 'Balance due' : 'Settled' ?></span>
+                                <strong><?= Money::format($balance) ?></strong>
+                                <small>
+                                    <?php if ($status === 'overdue'): ?>
+                                        <?= $daysOverdue ?> day<?= $daysOverdue === 1 ? '' : 's' ?> past due
+                                    <?php elseif ($balance > 0): ?>
+                                        Due <?= $date($invoice['due_date']) ?>
+                                    <?php else: ?>
+                                        Paid in full
+                                    <?php endif; ?>
+                                </small>
+                            </div>
                             <div class="inv-progress" role="progressbar" aria-valuenow="<?= $paidPct ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Paid">
                                 <div class="inv-progress-fill" style="width: <?= $paidPct ?>%"></div>
                             </div>
