@@ -62,4 +62,23 @@ class User {
         );
         return $stmt->execute([$googleId, $avatar, $userId]);
     }
+
+    // Find a user by ID
+    public function findById(int $id): array|false {
+        $stmt = $this->db->prepare('SELECT * FROM users WHERE id = ? LIMIT 1');
+        $stmt->execute([$id]);
+        return $stmt->fetch();
+    }
+
+    // Update a user's own profile details
+    public function updateProfile(int $id, string $name, string $email, ?string $phone): bool {
+        $stmt = $this->db->prepare('UPDATE users SET name = ?, email = ?, phone = ? WHERE id = ?');
+        return $stmt->execute([$name, $email, $phone, $id]);
+    }
+
+    // Set a new password (hashed here, never stored plain)
+    public function updatePassword(int $id, string $password): bool {
+        $stmt = $this->db->prepare('UPDATE users SET password = ? WHERE id = ?');
+        return $stmt->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
+    }
 }
