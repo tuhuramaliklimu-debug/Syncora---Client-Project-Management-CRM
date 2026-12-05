@@ -63,3 +63,9 @@ function loadEnv(string $filePath): void {
 
 // Load ROOT/.env  (ROOT is defined in public/index.php before this file is required)
 loadEnv(ROOT . '/.env');
+
+// One app timezone for PHP; Database::connect() gives MySQL the same offset,
+// so "today" (overdue checks, reminders, reports) agrees on both sides.
+if (!@date_default_timezone_set(getenv('APP_TIMEZONE') ?: 'Asia/Dhaka')) {
+    date_default_timezone_set('Asia/Dhaka'); // invalid APP_TIMEZONE value
+}
