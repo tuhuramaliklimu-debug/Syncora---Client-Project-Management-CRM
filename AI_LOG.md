@@ -678,3 +678,68 @@ phase 1 : Authentication
 - **Testing:**
   - PHP and MySQL report the same date and time for Dhaka and for New York, and an invalid zone falls back to Dhaka.
   - Date-sensitive suites rerun: Invoices, Reminder, Automatic reminders, Email, Notification edge cases, Reports, Dashboard, Project recalculate, ScopeGuard.
+
+---
+
+## Phase 28: Layout Fixes — Dashboard, Projects, Leads (2026-12-06)
+
+- **Dashboard:**
+  - At about 1050px wide, the Recent Projects table pushed the page about 400px wider than the screen.
+  - Grid items now shrink (`min-width: 0`), so the table scrolls inside its card.
+- **Unstyled classes:** the Projects and Leads views used classes no stylesheet defined. They're now in the shared `clients.css`:
+  - the task table and task-name links
+  - label/value info rows
+  - empty-state cards
+  - the lead name cell (initials, name, date)
+  - row actions
+- **Icon-left stat cards:** used by Leads and Invoices; the icons showed as coloured bars. Defined in `dashboard.css`.
+- **Form hints:** `.form-hint` now shares the existing `.form-help` style (Leads and Projects forms).
+- **Card headers:**
+  - On the project and lead pages, the Add Task and Edit Notes buttons dropped below their headings.
+  - Fixed per page, so ScopeGuard and invoice card headers are untouched.
+- **Filter dropdowns:** the Projects and Leads filters used Bootstrap's `form-control`, which the app doesn't load. They now use `form-select`.
+- **Checked:** in the browser, by measured page width and computed styles, with screenshots.
+
+---
+
+## Phase 29: One Currency Across the App (2026-12-06)
+
+- **Before:** Dashboard, Clients, Leads and Projects hard-coded `$`, while Invoices, ScopeGuard and Reports used `Money::format()` (default `৳`).
+- **Changed:** 23 amounts, the "($ USD)" form labels, the `$` input prefixes, the revenue chart axis and two dollar icons. All of them now follow `CURRENCY_SYMBOL` through `Money::format()` and `Money::symbol()`.
+- **Checked:** no `$` amounts remain on the dashboard. The Dashboard suite's two expected values changed from `$` to `৳`.
+
+---
+
+## Phase 30: Access Audit of the Older Modules (2026-12-06)
+
+- **Method:**
+  - New suite: another freelancer, and the project's own (read-only) client, try 84 reads, writes and foreign-key tricks on freelancer 1's clients, leads, projects, tasks, milestones and notifications.
+  - Each attack must leave freelancer 1's data unchanged and leak nothing.
+- **Found 12 holes:**
+  - Another freelancer could:
+    - attach their projects to someone else's client, which would then show in that client's portal
+    - add tasks and milestones to someone else's project
+    - link or convert their leads into someone else's client
+  - Clients could create, edit, tick off and delete tasks, even though the UI already treated them as read-only.
+- **Fix:**
+  - Submitted `project_id`, `client_id`, `customer_id` and `existing_client_id` values are checked against the user's own records, using the existing `getUserProjects()`, `getUserClients()` and `getClientCustomers()`. Admins can still use any.
+  - Task writes refuse clients. Their tick-boxes are disabled and status buttons hidden.
+- **Testing:**
+  - All 84 attacks are blocked. 12 new checks confirm the owner and an admin can still do everything.
+  - Regression suites pass:
+
+    | Suite | Checks |
+    |---|---|
+    | ScopeGuard | 131 |
+    | Invoices | 106 |
+    | Files | 111 |
+    | Reports | 44 |
+    | Dashboard | 33 |
+    | Profile | 45 |
+    | Progress updates | 36 |
+    | Recalculate | 11 |
+
+- **Open questions (not changed):**
+  - The task "Assign To" list shows every active user's name and email.
+  - The client form's portal-login list shows every client account's email.
+  - Both are visible to all freelancers. Narrowing them is a product decision.
