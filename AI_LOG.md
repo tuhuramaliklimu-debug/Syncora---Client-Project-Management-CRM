@@ -743,3 +743,33 @@ phase 1 : Authentication
   - The task "Assign To" list shows every active user's name and email.
   - The client form's portal-login list shows every client account's email.
   - Both are visible to all freelancers. Narrowing them is a product decision.
+
+## Phase 31: Admin User Management (2026-12-06, branch `admin`)
+
+- **Goal:** let an admin view all users, suspend or reactivate them, and change their role. The `suspended` status existed, but nothing set it and nothing checked it at login.
+- **Screen (`/admin/users`, admin only, "Administration → Users" in the sidebar):**
+  - Stat cards, role tabs, status filter, name/email search, 20 per page.
+  - Each row shows role, status, join date, and what the user owns (projects, clients, portal links), so the admin sees what a role change affects.
+  - Per row: a role select, and a Suspend or Reactivate button. Both use the existing async forms with a confirm dialog, and the role confirm warns about owned data.
+  - An admin cannot change their own role or status, so at least one active admin always remains.
+- **Enforcement:**
+  - Login (password and Google) refuses any account that is not `active`, with a "suspended" message.
+  - `Auth::check()` re-reads the user's role and status once per request. A suspended user's open session ends on their next click, and a role change applies at once with no re-login.
+- **First admin:** sign-up never creates admins, so `php cli/make_admin.php <email>` promotes an existing account (CLI only; 404 over the web).
+- **Testing:**
+  - New suite, 58 checks: non-admins and guests refused; listing and filters; hostile filter values; suspend blocks login and ends the live session; reactivate; role change reaches an open session; self-change refused; invalid role/status; unknown user; CSRF; the CLI script.
+  - Regression suites pass:
+
+    | Suite | Checks |
+    |---|---|
+    | ScopeGuard | 131 |
+    | Invoices | 106 |
+    | Files | 111 |
+    | Reports | 44 |
+    | Dashboard | 33 |
+    | Profile | 45 |
+    | Progress updates | 36 |
+    | Reminders | 30 |
+    | Notification edge cases | 8 |
+    | Recalculate | 11 |
+    | Access audit | 96 |
