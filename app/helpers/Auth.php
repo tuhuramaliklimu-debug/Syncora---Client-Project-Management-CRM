@@ -1,6 +1,8 @@
 <?php
 // app/helpers/Auth.php — Session helpers
 
+require_once __DIR__ . '/../config/Database.php';
+
 class Auth {
     // Start session once
     public static function start(): void {
@@ -28,12 +30,38 @@ class Auth {
         $_SESSION['user_id']   = $user['id'];
         $_SESSION['user_name'] = $user['name'];
         $_SESSION['user_role'] = $user['role'];
+        self::$verified        = true;
     }
 
-    // Check if logged in
+    private static ?bool $verified = null; // per-request cache of the account check
+
+    // Check if logged in — and that the account is still active
     public static function check(): bool {
         self::start();
-        return isset($_SESSION['user_id']);
+        if (!isset($_SESSION['user_id'])) {
+            return false;
+        }
+        return self::$verified ??= self::refreshFromDatabase();
+    }
+
+    // Re-read status/role/name once per request, so an admin's suspension or role
+    // change applies on the user's next click instead of their next login.
+    private static function refreshFromDatabase(): bool {
+        $stmt = Database::connect()->prepare('SELECT name, role, status FROM users WHERE id = ?');
+        $stmt->execute([(int)$_SESSION['user_id']]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$row || $row['status'] !== 'active') {
+            if (!headers_sent()) {
+                session_regenerate_id(true);
+            }
+            $_SESSION = ['flash' => ['error' => 'Your account has been suspended. Please contact the administrator.']];
+            return false;
+        }
+
+        $_SESSION['user_role'] = $row['role'];
+        $_SESSION['user_name'] = $row['name'];
+        return true;
     }
 
     // Get current user ID
