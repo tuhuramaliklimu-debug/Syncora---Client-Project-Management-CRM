@@ -167,7 +167,7 @@ $filterUrl = function(array $overrides = []) use ($currentStatus, $currentSource
                         <?php if (!empty($currentStatus)): ?><input type="hidden" name="status" value="<?= htmlspecialchars($currentStatus) ?>"><?php endif; ?>
                         <?php if (!empty($searchQuery)): ?><input type="hidden" name="search" value="<?= htmlspecialchars($searchQuery) ?>"><?php endif; ?>
                         <input type="hidden" name="view" value="<?= htmlspecialchars($viewMode) ?>">
-                        <select name="source" class="form-control" style="padding:0.45rem 0.75rem; font-size:0.82rem; height:auto; width:auto;" onchange="this.form.submit()">
+                        <select name="source" class="form-select" style="padding:0.45rem 0.75rem; font-size:0.82rem; height:auto; width:auto;" onchange="this.form.submit()">
                             <option value="">All Sources</option>
                             <?php foreach ($sources as $src): ?>
                                 <option value="<?= htmlspecialchars($src) ?>" <?= $currentSource === $src ? 'selected' : '' ?>>
