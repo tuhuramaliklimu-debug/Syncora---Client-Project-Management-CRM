@@ -384,11 +384,15 @@
     margin-top: 0.3rem;
 }
 
-.form-help {
+.form-help, .form-hint {
+    display: block;
     font-size: 0.76rem;
     color: var(--color-muted);
     margin-top: 0.3rem;
 }
+
+.form-hint a { color: var(--color-primary-dk); font-weight: 600; text-decoration: none; }
+.form-hint a:hover { text-decoration: underline; }
 
 .form-footer {
     display: flex;
@@ -555,6 +559,70 @@
 
 .detail-value a:hover {
     text-decoration: underline;
+}
+
+/* ── Shared by Leads and Projects views ──────────────────── */
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid #F1F5F9;
+    font-size: 0.86rem;
+}
+
+.info-row:last-child { border-bottom: none; }
+.info-label { flex-shrink: 0; color: var(--color-muted); }
+.info-value { min-width: 0; text-align: right; font-weight: 600; color: var(--color-text); overflow-wrap: anywhere; }
+.info-value a { color: var(--color-primary-dk); text-decoration: none; }
+.info-value a:hover { text-decoration: underline; }
+
+.profile-card-body:has(> .client-table) { overflow-x: auto; }
+.client-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+
+.client-table th {
+    text-align: left;
+    padding: 0.7rem 0.85rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--color-muted);
+    background: var(--color-bg-page);
+    border-bottom: 1px solid var(--color-border);
+    white-space: nowrap;
+}
+
+.client-table td { padding: 0.75rem 0.85rem; border-bottom: 1px solid #F1F5F9; vertical-align: middle; }
+.client-table tbody tr:last-child td { border-bottom: none; }
+.client-table tbody tr:hover td { background: #FBFDFF; }
+
+.client-link-name { font-weight: 600; color: var(--color-text); text-decoration: none; transition: color 0.15s; }
+.client-link-name:hover { color: var(--color-primary); }
+
+.empty-state-card {
+    background: var(--color-white);
+    border: 1px dashed #CBD5E1;
+    border-radius: var(--radius-lg);
+    padding: 3rem 1.5rem;
+    text-align: center;
+}
+
+.empty-state-card h3 { margin: 0.75rem 0 0.35rem; font-size: 1.05rem; color: var(--color-text); }
+.empty-state-card p { max-width: 460px; margin: 0 auto; color: var(--color-muted); font-size: 0.88rem; }
+
+.empty-icon-circle {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto;
+    border-radius: 50%;
+    background: var(--color-cream);
+    color: var(--color-primary-dk);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
 }
 
 /* ── Responsive adjustments ──────────────────────────────── */
