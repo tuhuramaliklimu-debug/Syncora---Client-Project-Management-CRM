@@ -677,6 +677,8 @@ form[aria-busy="true"] { cursor: progress; }
     gap: 1.5rem;
 }
 
+.dashboard-columns > .card-box { min-width: 0; } /* let the projects table scroll instead of widening the page */
+
 /* ── Table Styling ──────────────────────────────────────── */
 .table-responsive {
     overflow-x: auto;
