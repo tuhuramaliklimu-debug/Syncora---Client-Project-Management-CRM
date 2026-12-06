@@ -247,12 +247,12 @@ function getClientAvatarColor(int $id): string {
                                         </td>
                                         <td>
                                             <span style="font-weight:600; color:var(--color-text);">
-                                                $<?= number_format((float)$client['total_billed'], 2) ?>
+                                                <?= Money::format((float)$client['total_billed']) ?>
                                             </span>
                                         </td>
                                         <td>
                                             <span style="font-weight:600; color:var(--color-success);">
-                                                $<?= number_format((float)$client['total_paid'], 2) ?>
+                                                <?= Money::format((float)$client['total_paid']) ?>
                                             </span>
                                         </td>
                                         <td style="text-align:right;">

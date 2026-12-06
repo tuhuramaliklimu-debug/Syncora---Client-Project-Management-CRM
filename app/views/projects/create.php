@@ -92,9 +92,9 @@ $val = function(string $key, string $default = '') use ($old): string {
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label" for="budget">Total Project Budget ($ USD)</label>
+                            <label class="form-label" for="budget">Total Project Budget (<?= htmlspecialchars(Money::symbol()) ?>)</label>
                             <div style="position:relative;">
-                                <span style="position:absolute; left:0.85rem; top:50%; transform:translateY(-50%); font-weight:600; color:var(--color-muted);">$</span>
+                                <span style="position:absolute; left:0.85rem; top:50%; transform:translateY(-50%); font-weight:600; color:var(--color-muted);"><?= htmlspecialchars(Money::symbol()) ?></span>
                                 <input type="number" id="budget" name="budget" step="0.01" min="0"
                                        class="form-input <?= isset($errors['budget']) ? 'is-invalid' : '' ?>" 
                                        style="padding-left: 2rem;"

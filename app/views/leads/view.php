@@ -227,7 +227,7 @@ if ($currentStepIdx === false) {
                         <div class="info-row">
                             <span class="info-label">Estimated Deal Value</span>
                             <span class="info-value" style="font-size:1.1rem; font-weight:700; color:#1E293B;">
-                                $<?= number_format($value, 2) ?>
+                                <?= Money::format((float)$value) ?>
                             </span>
                         </div>
 

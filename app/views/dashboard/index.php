@@ -92,7 +92,7 @@ $hasData = ($stats['total_clients'] > 0 || $stats['active_projects'] > 0 || $sta
                         <span class="stat-title"><?= $role === 'client' ? 'Total Paid' : 'Total Revenue' ?></span>
                         <div class="stat-icon accent-cream"><i class="bi bi-wallet2"></i></div>
                     </div>
-                    <div class="stat-value">$<?= number_format($stats['total_revenue'], 2) ?></div>
+                    <div class="stat-value"><?= Money::format((float)$stats['total_revenue']) ?></div>
                     <div class="stat-meta"><i class="bi bi-arrow-up-right" style="color:var(--color-success)"></i> Settled payments</div>
                 </div>
 
@@ -102,7 +102,7 @@ $hasData = ($stats['total_clients'] > 0 || $stats['active_projects'] > 0 || $sta
                         <span class="stat-title">Outstanding</span>
                         <div class="stat-icon accent-yellow"><i class="bi bi-receipt"></i></div>
                     </div>
-                    <div class="stat-value">$<?= number_format($stats['outstanding_invoices'], 2) ?></div>
+                    <div class="stat-value"><?= Money::format((float)$stats['outstanding_invoices']) ?></div>
                     <div class="stat-meta"><i class="bi bi-hourglass-split"></i> Awaiting payment</div>
                 </div>
 
@@ -206,7 +206,7 @@ $hasData = ($stats['total_clients'] > 0 || $stats['active_projects'] > 0 || $sta
                             <span>Approval rate</span>
                         </div>
                         <div class="chart-kpi is-good">
-                            <strong>$<?= number_format($scopeChart['approved_cost'], 2) ?></strong>
+                            <strong><?= Money::format((float)$scopeChart['approved_cost']) ?></strong>
                             <span>Approved extra</span>
                         </div>
                         <div class="chart-kpi">
@@ -270,7 +270,7 @@ $hasData = ($stats['total_clients'] > 0 || $stats['active_projects'] > 0 || $sta
                                             </div>
                                         </td>
                                         <td><?= htmlspecialchars($proj['client_name']) ?></td>
-                                        <td>$<?= number_format((float)$proj['budget'], 2) ?></td>
+                                        <td><?= Money::format((float)$proj['budget']) ?></td>
                                         <td>
                                             <div class="d-flex align-items-center gap-2">
                                                 <div class="progress-track">
@@ -406,7 +406,7 @@ if (revenueCanvas) {
                     beginAtZero: true,
                     grid: { color: '#F1F5F9' },
                     ticks: {
-                        callback: val => '$' + val,
+                        callback: val => <?= json_encode(Money::symbol()) ?> + val,
                         font: { family: 'Inter', size: 11 }
                     }
                 },

@@ -25,7 +25,7 @@ $isWon     = $status === 'converted';
             <?php endif; ?>
         </div>
         <span class="value-chip <?= $isWon ? 'value-chip-won' : '' ?>">
-            $<?= number_format($value, 2) ?>
+            <?= Money::format((float)$value) ?>
         </span>
     </div>
 

@@ -121,7 +121,7 @@ $flashError   = Auth::getFlash('error');
                         <span class="stat-title">Total Billed</span>
                         <div class="stat-icon accent-cream"><i class="bi bi-receipt"></i></div>
                     </div>
-                    <div class="stat-value">$<?= number_format($clientStats['total_billed'], 2) ?></div>
+                    <div class="stat-value"><?= Money::format((float)$clientStats['total_billed']) ?></div>
                     <div class="stat-meta"><i class="bi bi-cash-stack"></i> All issued invoices</div>
                 </div>
 
@@ -131,7 +131,7 @@ $flashError   = Auth::getFlash('error');
                         <span class="stat-title">Total Paid</span>
                         <div class="stat-icon accent-green"><i class="bi bi-check2-circle"></i></div>
                     </div>
-                    <div class="stat-value">$<?= number_format($clientStats['total_paid'], 2) ?></div>
+                    <div class="stat-value"><?= Money::format((float)$clientStats['total_paid']) ?></div>
                     <div class="stat-meta"><i class="bi bi-arrow-down-left" style="color:var(--color-success)"></i> Settled payments</div>
                 </div>
 
@@ -142,7 +142,7 @@ $flashError   = Auth::getFlash('error');
                         <div class="stat-icon accent-peach"><i class="bi bi-clock-history"></i></div>
                     </div>
                     <div class="stat-value" style="<?= $clientStats['balance_due'] > 0 ? 'color:var(--color-danger);' : '' ?>">
-                        $<?= number_format($clientStats['balance_due'], 2) ?>
+                        <?= Money::format((float)$clientStats['balance_due']) ?>
                     </div>
                     <div class="stat-meta">
                         <?php if ($clientStats['balance_due'] > 0): ?>
@@ -316,7 +316,7 @@ $flashError   = Auth::getFlash('error');
                                                 </td>
                                                 <td>
                                                     <span style="font-weight:600; color:var(--color-text);">
-                                                        $<?= number_format((float)$project['budget'], 2) ?>
+                                                        <?= Money::format((float)$project['budget']) ?>
                                                     </span>
                                                 </td>
                                                 <td>
@@ -382,7 +382,7 @@ $flashError   = Auth::getFlash('error');
                                                 </td>
                                                 <td>
                                                     <span style="font-weight:600; color:var(--color-text);">
-                                                        $<?= number_format((float)$inv['total_amount'], 2) ?>
+                                                        <?= Money::format((float)$inv['total_amount']) ?>
                                                     </span>
                                                 </td>
                                                 <td>

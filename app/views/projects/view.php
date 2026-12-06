@@ -190,7 +190,7 @@ $flashError   = Auth::getFlash('error');
                 <div class="project-metrics-row">
                     <div class="project-metric-box">
                         <span class="metric-caption">Budget</span>
-                        <span class="metric-num">$<?= number_format($budget, 2) ?></span>
+                        <span class="metric-num"><?= Money::format((float)$budget) ?></span>
                     </div>
 
                     <div class="project-metric-box">
@@ -209,7 +209,7 @@ $flashError   = Auth::getFlash('error');
 
                     <div class="project-metric-box">
                         <span class="metric-caption">Billing Invoiced</span>
-                        <span class="metric-num">$<?= number_format((float)$project['total_invoiced'], 2) ?></span>
+                        <span class="metric-num"><?= Money::format((float)$project['total_invoiced']) ?></span>
                     </div>
                 </div>
             </div>

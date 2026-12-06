@@ -114,11 +114,11 @@ $filterUrl = function(array $overrides = []) use ($currentStatus, $currentSource
 
                 <div class="stat-card">
                     <div class="stat-card-icon" style="background: rgba(255, 242, 178, 0.5); color: #A88710;">
-                        <i class="bi bi-currency-dollar"></i>
+                        <i class="bi bi-cash-coin"></i>
                     </div>
                     <div class="stat-card-info">
                         <span class="stat-label">Pipeline Value</span>
-                        <h3 class="stat-value">$<?= number_format($stats['pipeline_value'], 2) ?></h3>
+                        <h3 class="stat-value"><?= Money::format((float)$stats['pipeline_value']) ?></h3>
                         <span class="stat-sub">Across active opportunities</span>
                     </div>
                 </div>
@@ -130,7 +130,7 @@ $filterUrl = function(array $overrides = []) use ($currentStatus, $currentSource
                     <div class="stat-card-info">
                         <span class="stat-label">Won / Converted</span>
                         <h3 class="stat-value"><?= number_format($stats['converted_leads']) ?></h3>
-                        <span class="stat-sub">$<?= number_format($stats['won_value'], 2) ?> closed revenue</span>
+                        <span class="stat-sub"><?= Money::format((float)$stats['won_value']) ?> closed revenue</span>
                     </div>
                 </div>
 
@@ -213,7 +213,7 @@ $filterUrl = function(array $overrides = []) use ($currentStatus, $currentSource
                                         <span><?= $stageLabel ?></span>
                                         <span class="pipeline-col-count"><?= $colCount ?></span>
                                     </div>
-                                    <span class="pipeline-col-total">$<?= number_format($colTotal, 2) ?></span>
+                                    <span class="pipeline-col-total"><?= Money::format((float)$colTotal) ?></span>
                                 </div>
 
                                 <div class="pipeline-cards-list" id="col-<?= $stageKey ?>" data-stage="<?= $stageKey ?>">
@@ -323,7 +323,7 @@ $filterUrl = function(array $overrides = []) use ($currentStatus, $currentSource
                                         </td>
                                         <td>
                                             <span class="value-chip <?= $stageKey === 'converted' ? 'value-chip-won' : '' ?>">
-                                                $<?= number_format($val, 2) ?>
+                                                <?= Money::format((float)$val) ?>
                                             </span>
                                         </td>
                                         <td>

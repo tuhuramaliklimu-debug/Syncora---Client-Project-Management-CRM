@@ -150,13 +150,13 @@ $filterUrl = function(array $overrides = []) use ($currentStatus, $currentClient
                             <div class="matrix-card-header">
                                 <span class="matrix-card-title">Active Budget</span>
                                 <div class="matrix-card-icon matrix-icon-amber">
-                                    <i class="bi bi-currency-dollar"></i>
+                                    <i class="bi bi-cash-coin"></i>
                                 </div>
                             </div>
-                            <div class="matrix-card-value">$<?= number_format($stats['active_budget'], 2) ?></div>
+                            <div class="matrix-card-value"><?= Money::format((float)$stats['active_budget']) ?></div>
                         </div>
                         <div class="matrix-card-sub">
-                            <span>$<?= number_format($stats['total_budget'], 2) ?> total committed volume</span>
+                            <span><?= Money::format((float)$stats['total_budget']) ?> total committed volume</span>
                         </div>
                     </div>
 
@@ -415,10 +415,10 @@ $filterUrl = function(array $overrides = []) use ($currentStatus, $currentClient
                                     <!-- 4. Budget & Financials -->
                                     <td>
                                         <div class="proj-budget-cell">
-                                            <span class="proj-budget-val">$<?= number_format($budget, 2) ?></span>
+                                            <span class="proj-budget-val"><?= Money::format((float)$budget) ?></span>
                                             <span class="proj-budget-sub">
                                                 <?php if ($invoiced > 0): ?>
-                                                    $<?= number_format($invoiced, 2) ?> invoiced
+                                                    <?= Money::format((float)$invoiced) ?> invoiced
                                                 <?php else: ?>
                                                     No invoices yet
                                                 <?php endif; ?>
@@ -531,7 +531,7 @@ $filterUrl = function(array $overrides = []) use ($currentStatus, $currentClient
                                 <div class="project-card-stats">
                                     <div class="project-stat-item">
                                         <span class="stat-caption">Budget</span>
-                                        <span class="stat-data">$<?= number_format($budget, 2) ?></span>
+                                        <span class="stat-data"><?= Money::format((float)$budget) ?></span>
                                     </div>
                                     <div class="project-stat-item">
                                         <span class="stat-caption">Tasks</span>
