@@ -219,8 +219,8 @@ $flashError   = Auth::getFlash('error');
                 
                 <!-- Left: Tasks & Deliverables Table -->
                 <div class="profile-card">
-                    <div class="profile-card-header" style="justify-content: space-between;">
-                        <h3><i class="bi bi-check2-square"></i> Project Deliverables & Tasks</h3>
+                    <div class="profile-card-header" style="display:flex; align-items:center; gap:0.75rem; justify-content:space-between; flex-wrap:wrap; margin-bottom:1rem;">
+                        <h3 style="margin:0;"><i class="bi bi-check2-square"></i> Project Deliverables & Tasks</h3>
                         <?php if (!$isClient): ?>
                         <a href="<?= Auth::base('tasks/create?project_id=' . $projectId) ?>" class="btn-action-primary" style="font-size:0.8rem; padding:0.35rem 0.75rem;">
                             <i class="bi bi-plus-lg"></i> Add Task
