@@ -81,4 +81,79 @@ class User {
         $stmt = $this->db->prepare('UPDATE users SET password = ? WHERE id = ?');
         return $stmt->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
     }
+
+    // ── Admin user management ──────────────────────────────────────────────
+
+    public const ROLES    = ['admin' => 'Admin', 'freelancer' => 'Freelancer', 'client' => 'Client', 'customer' => 'Customer'];
+    public const STATUSES = ['active' => 'Active', 'suspended' => 'Suspended', 'inactive' => 'Inactive'];
+    public const ADMIN_PER_PAGE = 20;
+
+    /** Counts for the admin stat cards: total, per role and per status. */
+    public function adminStats(): array {
+        $rows  = $this->db->query('SELECT role, status, COUNT(*) AS n FROM users GROUP BY role, status')->fetchAll();
+        $stats = ['total' => 0] + array_fill_keys(array_keys(self::ROLES + self::STATUSES), 0);
+        foreach ($rows as $r) {
+            $stats['total']      += (int)$r['n'];
+            $stats[$r['role']]   += (int)$r['n'];
+            $stats[$r['status']] += (int)$r['n'];
+        }
+        return $stats;
+    }
+
+    /**
+     * One page of users for the admin screen, with what each one owns
+     * (so a role change can warn about it). Returns [rows, total].
+     */
+    public function adminList(string $search, string $role, string $status, int $page): array {
+        $where  = ['1=1'];
+        $params = [];
+        if ($search !== '') {
+            $where[]  = '(u.name LIKE ? OR u.email LIKE ?)';
+            $params[] = "%$search%";
+            $params[] = "%$search%";
+        }
+        if (isset(self::ROLES[$role])) {
+            $where[]  = 'u.role = ?';
+            $params[] = $role;
+        }
+        if (isset(self::STATUSES[$status])) {
+            $where[]  = 'u.status = ?';
+            $params[] = $status;
+        }
+        $whereSql = implode(' AND ', $where);
+
+        $count = $this->db->prepare("SELECT COUNT(*) FROM users u WHERE $whereSql");
+        $count->execute($params);
+        $total = (int)$count->fetchColumn();
+
+        $offset = (max(1, $page) - 1) * self::ADMIN_PER_PAGE;
+        $stmt = $this->db->prepare(
+            "SELECT u.id, u.name, u.email, u.role, u.status, u.google_id, u.created_at,
+                    (SELECT COUNT(*) FROM projects p WHERE p.user_id = u.id)       AS owned_projects,
+                    (SELECT COUNT(*) FROM clients c WHERE c.user_id = u.id)        AS owned_clients,
+                    (SELECT COUNT(*) FROM clients c WHERE c.client_user_id = u.id) AS portal_links
+             FROM users u
+             WHERE $whereSql
+             ORDER BY u.created_at DESC, u.id DESC
+             LIMIT " . self::ADMIN_PER_PAGE . " OFFSET $offset"
+        );
+        $stmt->execute($params);
+        return [$stmt->fetchAll(), $total];
+    }
+
+    public function setStatus(int $id, string $status): bool {
+        if (!isset(self::STATUSES[$status])) {
+            return false;
+        }
+        $stmt = $this->db->prepare('UPDATE users SET status = ? WHERE id = ?');
+        return $stmt->execute([$status, $id]);
+    }
+
+    public function setRole(int $id, string $role): bool {
+        if (!isset(self::ROLES[$role])) {
+            return false;
+        }
+        $stmt = $this->db->prepare('UPDATE users SET role = ? WHERE id = ?');
+        return $stmt->execute([$role, $id]);
+    }
 }

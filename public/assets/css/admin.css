@@ -1,0 +1,48 @@
+/* public/assets/css/admin.css — Admin user management (/admin/users). Builds on clients.css + invoices.css. */
+
+.adm-name { font-weight: 600; color: var(--color-text); }
+.adm-you {
+    margin-left: 0.35rem; padding: 0.1rem 0.45rem; border-radius: 6px;
+    font-size: 0.68rem; font-weight: 600; background: var(--color-cream, #FFF8E1); color: #8A6D0B;
+}
+.client-company-sub .bi-google { margin-left: 0.3rem; font-size: 0.75rem; }
+
+.adm-role {
+    display: inline-block; padding: 0.25rem 0.65rem; border-radius: 20px;
+    font-size: 0.74rem; font-weight: 600;
+}
+.adm-role-admin      { background: #EDE9FE; color: #5B21B6; }
+.adm-role-freelancer { background: #EEF4FB; color: #3D6E9E; }
+.adm-role-client     { background: #FFF4E5; color: #B45309; }
+.adm-role-customer   { background: #F1F5F9; color: #475569; }
+
+.adm-badge-suspended { background: #FDECEC; color: #B33A35; }
+.adm-row-blocked td { background: #FFFBFB; }
+.adm-row-blocked .client-avatar { filter: grayscale(1); opacity: 0.7; }
+
+.adm-owns { font-size: 0.82rem; color: var(--color-muted); max-width: 220px; }
+.adm-joined { white-space: nowrap; font-size: 0.82rem; color: var(--color-muted); }
+
+.adm-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap; }
+.adm-role-form { display: flex; align-items: center; gap: 0.3rem; }
+.adm-role-form .form-select { width: auto; min-width: 118px; padding-top: 0.4rem; padding-bottom: 0.4rem; font-size: 0.82rem; }
+.adm-save { padding: 0.4rem 0.6rem; }
+
+.adm-btn {
+    display: inline-flex; align-items: center; gap: 0.35rem;
+    padding: 0.42rem 0.8rem; border-radius: 10px; border: 1px solid transparent;
+    font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    transition: background 0.15s ease;
+}
+.adm-btn-suspend    { background: #FDECEC; color: #B33A35; border-color: #F3C4C2; }
+.adm-btn-suspend:hover    { background: #FAD9D8; }
+.adm-btn-reactivate { background: #EAF8F1; color: #278854; border-color: #B7E4CD; }
+.adm-btn-reactivate:hover { background: #D5F1E3; }
+.adm-btn:focus-visible, .adm-save:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+.adm-status-filter { width: auto; min-width: 140px; }
+
+@media (max-width: 768px) {
+    .toolbar-card .filter-tabs { max-width: 100%; overflow-x: auto; }
+    .adm-actions { justify-content: flex-start; }
+}

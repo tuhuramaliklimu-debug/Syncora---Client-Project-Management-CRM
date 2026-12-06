@@ -150,4 +150,9 @@ return [
     ['GET',  '/reports',          'ReportController', 'index'],
     ['GET',  '/reports/export',   'ReportController', 'export'],
 
+    // ── Admin: user management ───────────────────────────────────────────────
+    ['GET',  '/admin/users',        'AdminController', 'users'],
+    ['POST', '/admin/users/status', 'AdminController', 'status'],
+    ['POST', '/admin/users/role',   'AdminController', 'role'],
+
 ];
