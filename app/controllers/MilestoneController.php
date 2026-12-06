@@ -33,6 +33,12 @@ class MilestoneController {
         }
     }
 
+    /** A submitted project_id must be one of the user's own projects (admins: any). */
+    private function ownsProject(int $projectId): bool {
+        $ids = array_column($this->model->getUserProjects(Auth::id(), Auth::role()), 'id');
+        return in_array($projectId, array_map('intval', $ids), true);
+    }
+
     /**
      * GET /milestones — Milestones directory (Roadmap & Table List views)
      */
@@ -118,7 +124,7 @@ class MilestoneController {
             $errors['title'] = 'Milestone title is required.';
         }
 
-        if ($projectId <= 0) {
+        if ($projectId <= 0 || !$this->ownsProject($projectId)) {
             $errors['project_id'] = 'Please select a parent project for this milestone.';
         }
 
@@ -241,7 +247,7 @@ class MilestoneController {
             $errors['title'] = 'Milestone title is required.';
         }
 
-        if ($projectId <= 0) {
+        if ($projectId <= 0 || !$this->ownsProject($projectId)) {
             $errors['project_id'] = 'Please select a parent project.';
         }
 

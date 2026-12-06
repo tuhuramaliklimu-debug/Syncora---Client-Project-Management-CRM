@@ -22,6 +22,24 @@ class TaskController {
     }
 
     /**
+     * Guard: clients have read-only access to tasks
+     */
+    private function authorizeWrite(): void {
+        $this->authorize();
+        $role = Auth::role();
+        if ($role === 'client' || $role === 'customer') {
+            Auth::setFlash('error', 'Client portal accounts have read-only access to tasks.');
+            Auth::redirect('tasks');
+        }
+    }
+
+    /** A submitted project_id must be one of the user's own projects (admins: any). */
+    private function ownsProject(int $projectId): bool {
+        $ids = array_column($this->model->getUserProjects(Auth::id(), Auth::role()), 'id');
+        return in_array($projectId, array_map('intval', $ids), true);
+    }
+
+    /**
      * GET /tasks — Main tasks list and Kanban board
      */
     public function index(): void {
@@ -62,7 +80,7 @@ class TaskController {
      * GET /tasks/create — Show task creation form
      */
     public function create(): void {
-        $this->authorize();
+        $this->authorizeWrite();
 
         $userId = Auth::id();
         $role   = Auth::role();
@@ -84,7 +102,7 @@ class TaskController {
      * POST /tasks/create — Process task creation
      */
     public function store(): void {
-        $this->authorize();
+        $this->authorizeWrite();
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             Auth::redirect('tasks/create');
@@ -114,6 +132,10 @@ class TaskController {
 
         if (!in_array($status, ['to_do', 'in_progress', 'completed'], true)) {
             $status = 'to_do';
+        }
+
+        if ($projectId !== null && !$this->ownsProject($projectId)) {
+            $errors['project_id'] = 'Please choose one of your projects.';
         }
 
         if (!empty($errors)) {
@@ -168,7 +190,7 @@ class TaskController {
      * GET /tasks/edit or /tasks/edit/{id} — Show task edit form
      */
     public function edit(?string $routeId = null): void {
-        $this->authorize();
+        $this->authorizeWrite();
 
         $id = (int)($routeId ?: ($_GET['id'] ?? 0));
         if ($id <= 0) {
@@ -197,7 +219,7 @@ class TaskController {
      * POST /tasks/edit — Update task details
      */
     public function update(): void {
-        $this->authorize();
+        $this->authorizeWrite();
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             Auth::redirect('tasks');
@@ -244,6 +266,10 @@ class TaskController {
             $status = 'to_do';
         }
 
+        if ($projectId !== null && !$this->ownsProject($projectId)) {
+            $errors['project_id'] = 'Please choose one of your projects.';
+        }
+
         if (!empty($errors)) {
             $projects = $this->model->getUserProjects($userId, $role);
             $users    = $this->model->getAssignableUsers();
@@ -270,7 +296,7 @@ class TaskController {
      * POST /tasks/toggle — Quickly toggle status or set specific status
      */
     public function toggle(): void {
-        $this->authorize();
+        $this->authorizeWrite();
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             Auth::redirect('tasks');
@@ -305,7 +331,7 @@ class TaskController {
      * POST /tasks/delete — Delete a task
      */
     public function delete(): void {
-        $this->authorize();
+        $this->authorizeWrite();
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             Auth::redirect('tasks');

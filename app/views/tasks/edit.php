@@ -85,6 +85,7 @@ $val = function(string $key, string $default = '') use ($old): string {
                                     </option>
                                 <?php endforeach; ?>
                             </select>
+                            <?php if (isset($errors['project_id'])): ?><div class="invalid-feedback"><?= htmlspecialchars($errors['project_id']) ?></div><?php endif; ?>
                         </div>
 
                         <!-- Assignee -->

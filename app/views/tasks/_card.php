@@ -38,8 +38,9 @@ $isOverdue = (!$isDone && !empty($task['due_date']) && strtotime($task['due_date
         </div>
 
         <div class="kanban-move-actions">
-            <!-- Quick Move Buttons -->
-            <?php if ($task['status'] === 'to_do'): ?>
+            <!-- Quick Move Buttons (clients: read-only, none shown) -->
+            <?php if (in_array(Auth::role(), ['client', 'customer'], true)): ?>
+            <?php elseif ($task['status'] === 'to_do'): ?>
                 <form method="POST" action="<?= Auth::base('tasks/toggle') ?>" style="display:inline; margin:0;">
                     <input type="hidden" name="csrf_token" value="<?= Auth::csrfToken() ?>">
                     <input type="hidden" name="id" value="<?= $task['id'] ?>">

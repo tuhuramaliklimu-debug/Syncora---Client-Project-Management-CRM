@@ -104,7 +104,8 @@ $flashError   = Auth::getFlash('error');
                 </div>
 
                 <div class="module-actions">
-                    <!-- 1-Click Status Advance -->
+                    <!-- 1-Click Status Advance (not for read-only clients) -->
+                    <?php if (!in_array(Auth::role(), ['client', 'customer'], true)): ?>
                     <form method="POST" action="<?= Auth::base('tasks/toggle') ?>" style="display:inline; margin:0;">
                         <input type="hidden" name="csrf_token" value="<?= Auth::csrfToken() ?>">
                         <input type="hidden" name="id" value="<?= $task['id'] ?>">
@@ -129,6 +130,7 @@ $flashError   = Auth::getFlash('error');
                             </button>
                         <?php endif; ?>
                     </form>
+                    <?php endif; ?>
 
                     <?php if (Auth::role() !== 'client'): ?>
                     <a href="<?= Auth::base('tasks/edit?id=' . $task['id']) ?>" class="btn-secondary">

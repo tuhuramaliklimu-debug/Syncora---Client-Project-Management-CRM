@@ -264,7 +264,7 @@ $flashError   = Auth::getFlash('error');
                                                     <input type="hidden" name="csrf_token" value="<?= Auth::csrfToken() ?>">
                                                     <input type="hidden" name="id" value="<?= $t['id'] ?>">
                                                     <input type="hidden" name="redirect" value="projects/view?id=<?= $projectId ?>">
-                                                    <button type="submit" class="task-checkbox-btn <?= $tDone ? 'checked' : '' ?>" title="<?= $tDone ? 'Mark Incomplete' : 'Mark Completed' ?>">
+                                                    <button type="submit" class="task-checkbox-btn <?= $tDone ? 'checked' : '' ?>" <?= $isClient ? 'disabled' : '' ?> title="<?= $tDone ? 'Mark Incomplete' : 'Mark Completed' ?>">
                                                         <i class="bi <?= $tDone ? 'bi-check-lg' : '' ?>"></i>
                                                     </button>
                                                 </form>

@@ -33,6 +33,12 @@ class ProjectController {
         }
     }
 
+    /** A submitted client_id must be one of the user's own clients (admins: any). */
+    private function ownsClient(int $clientId): bool {
+        $ids = array_column($this->model->getUserClients(Auth::id(), Auth::role()), 'id');
+        return in_array($clientId, array_map('intval', $ids), true);
+    }
+
     /**
      * GET /projects — Projects directory (Grid Cards & Table List views)
      */
@@ -106,8 +112,10 @@ class ProjectController {
             $errors['title'] = 'Project title is required.';
         }
 
-        if ($clientId <= 0) {
+        if ($clientId <= 0 || !$this->ownsClient($clientId)) {
             $errors['client_id'] = 'Please select a client for this project.';
+        } elseif ($customerId !== null && !in_array($customerId, array_map('intval', array_column($this->model->getClientCustomers($clientId), 'id')), true)) {
+            $customerId = null; // contact must belong to the chosen client
         }
 
         if (!is_numeric($budget) || (float)$budget < 0) {
@@ -306,8 +314,10 @@ class ProjectController {
             $errors['title'] = 'Project title is required.';
         }
 
-        if ($clientId <= 0) {
+        if ($clientId <= 0 || !$this->ownsClient($clientId)) {
             $errors['client_id'] = 'Please select a client for this project.';
+        } elseif ($customerId !== null && !in_array($customerId, array_map('intval', array_column($this->model->getClientCustomers($clientId), 'id')), true)) {
+            $customerId = null; // contact must belong to the chosen client
         }
 
         if (!is_numeric($budget) || (float)$budget < 0) {

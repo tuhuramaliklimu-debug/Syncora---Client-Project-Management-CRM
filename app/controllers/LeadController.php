@@ -26,6 +26,12 @@ class LeadController {
         }
     }
 
+    /** A submitted client id must be one of the user's own clients (admins: any). */
+    private function ownsClient(int $clientId): bool {
+        $ids = array_column($this->model->getUserClients(Auth::id(), Auth::role()), 'id');
+        return in_array($clientId, array_map('intval', $ids), true);
+    }
+
     /**
      * GET /leads — Leads directory (List and Pipeline/Kanban Board views)
      */
@@ -254,7 +260,7 @@ class LeadController {
         $estimatedValue = trim($_POST['estimated_value'] ?? '0');
         $status         = trim($_POST['status'] ?? 'new');
         $notes          = trim($_POST['notes'] ?? '');
-        $clientId       = !empty($_POST['client_id']) ? (int)$_POST['client_id'] : $lead['client_id'];
+        $clientId       = !empty($_POST['client_id']) && $this->ownsClient((int)$_POST['client_id']) ? (int)$_POST['client_id'] : $lead['client_id'];
 
         if ($source === 'Other' && !empty($customSource)) {
             $source = $customSource;
@@ -373,6 +379,11 @@ class LeadController {
         if ($id <= 0) {
             Auth::setFlash('error', 'Invalid lead ID for conversion.');
             Auth::redirect('leads');
+        }
+
+        if ($existingClientId !== null && !$this->ownsClient($existingClientId)) {
+            Auth::setFlash('error', 'Choose one of your own clients to merge this lead into.');
+            Auth::redirect('leads/view?id=' . $id);
         }
 
         $userId = Auth::id();

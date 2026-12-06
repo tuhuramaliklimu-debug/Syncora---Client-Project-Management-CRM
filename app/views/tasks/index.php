@@ -326,7 +326,7 @@ $filterUrl = function(array $overrides = []) use ($currentStatus, $currentPriori
                                             <input type="hidden" name="csrf_token" value="<?= Auth::csrfToken() ?>">
                                             <input type="hidden" name="id" value="<?= $task['id'] ?>">
                                             <input type="hidden" name="status" value="<?= $isDone ? 'to_do' : 'completed' ?>">
-                                            <button type="submit" class="task-checkbox-btn <?= $isDone ? 'checked' : '' ?>" title="<?= $isDone ? 'Mark as Incomplete' : 'Mark as Completed' ?>">
+                                            <button type="submit" class="task-checkbox-btn <?= $isDone ? 'checked' : '' ?>" <?= in_array(Auth::role(), ['client', 'customer'], true) ? 'disabled' : '' ?> title="<?= $isDone ? 'Mark as Incomplete' : 'Mark as Completed' ?>">
                                                 <i class="bi bi-check-lg"></i>
                                             </button>
                                         </form>
