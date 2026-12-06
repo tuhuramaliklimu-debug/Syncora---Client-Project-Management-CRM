@@ -615,6 +615,14 @@ form[aria-busy="true"] { cursor: progress; }
     gap: 0.35rem;
 }
 
+/* Icon-left stat card (Invoices, Leads): .stat-card > .stat-card-icon + .stat-card-info */
+.stat-card:has(> .stat-card-icon) { flex-direction: row; align-items: center; justify-content: flex-start; gap: 1rem; }
+.stat-card-icon { flex-shrink: 0; width: 48px; height: 48px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 1.3rem; }
+.stat-card-info { min-width: 0; display: flex; flex-direction: column; }
+.stat-label { font-size: 0.82rem; font-weight: 600; color: var(--color-muted); }
+.stat-card-info .stat-value { margin: 0.2rem 0; font-size: 1.45rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat-sub { font-size: 0.76rem; color: var(--color-muted); }
+
 /* ── Charts Grid ────────────────────────────────────────── */
 .charts-grid {
     display: grid;

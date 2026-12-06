@@ -316,8 +316,8 @@ if ($currentStepIdx === false) {
 
             <!-- Discussion Notes Card -->
             <div class="profile-card">
-                <div class="profile-card-header" style="justify-content:space-between;">
-                    <h3><i class="bi bi-card-text"></i> Scope, Context & Discussion Notes</h3>
+                <div class="profile-card-header" style="display:flex; align-items:center; gap:0.75rem; justify-content:space-between; flex-wrap:wrap; margin-bottom:1rem;">
+                    <h3 style="margin:0;"><i class="bi bi-card-text"></i> Scope, Context & Discussion Notes</h3>
                     <a href="<?= Auth::base('leads/edit?id=' . $leadId) ?>" class="btn-secondary" style="font-size:0.78rem; padding:0.25rem 0.6rem;">
                         <i class="bi bi-pencil"></i> Edit Notes
                     </a>
