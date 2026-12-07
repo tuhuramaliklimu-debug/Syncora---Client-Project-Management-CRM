@@ -32,3 +32,20 @@
         updatePreview(preview);
     });
 })();
+
+// AI estimate assistant: "Use this draft" copies the AI's numbers and explanation into the
+// estimate form. The freelancer still reviews, edits and sends it themselves.
+(function () {
+    document.querySelectorAll('.sg-ai-use').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var form = document.querySelector('.sg-estimate-form');
+            if (!form) return;
+            form.querySelector('#sgCost').value = button.dataset.cost;
+            form.querySelector('#sgDays').value = button.dataset.days;
+            form.querySelector('#sgExplanation').value = button.dataset.explanation;
+            form.dispatchEvent(new Event('input', { bubbles: true })); // refresh the budget/deadline preview
+            form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            form.querySelector('#sgExplanation').focus({ preventScroll: true });
+        });
+    });
+})();

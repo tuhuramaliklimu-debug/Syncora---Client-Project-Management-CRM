@@ -1001,3 +1001,37 @@
 @media (max-width: 640px) {
     .sg-hero-compact { padding: 1.5rem 1.1rem 1.2rem; }
 }
+
+/* ── AI estimate assistant (view.php, freelancer only) ───────────────────── */
+.sg-ai {
+    border: 1px solid #D8E4F2;
+    background: linear-gradient(180deg, #F5F9FD 0%, #FFFFFF 100%);
+    border-radius: var(--radius-md, 12px);
+    padding: 1rem 1.1rem;
+    margin-bottom: 1.25rem;
+}
+.sg-ai-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.sg-ai-title { font-weight: 700; color: var(--color-text); display: flex; align-items: center; gap: 0.4rem; }
+.sg-ai-title .bi { color: var(--color-primary-dk); }
+.sg-ai-intro { margin: 0.25rem 0 0; max-width: 60ch; font-size: 0.84rem; }
+.sg-ai-btn { white-space: nowrap; }
+.sg-ai-off { font-size: 0.8rem; color: var(--color-muted); white-space: nowrap; }
+
+.sg-ai-verdict { margin-top: 1rem; padding: 0.75rem 0.9rem; border-radius: 10px; border: 1px solid transparent; }
+.sg-ai-verdict strong { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; }
+.sg-ai-verdict p { margin: 0.35rem 0 0; font-size: 0.86rem; line-height: 1.5; color: var(--color-text); }
+.sg-ai-verdict-out_of_scope { background: #FFF6E6; border-color: #F6D9A8; }
+.sg-ai-verdict-out_of_scope strong { color: #A35F00; }
+.sg-ai-verdict-in_scope { background: var(--color-success-bg); border-color: #B7E4CD; }
+.sg-ai-verdict-in_scope strong { color: #2E8A5E; }
+.sg-ai-verdict-unclear { background: #F1F5F9; border-color: #DCE3EB; }
+.sg-ai-verdict-unclear strong { color: #475569; }
+
+.sg-ai-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 1rem; }
+.sg-ai-list { margin: 0.25rem 0 0; padding-left: 1.15rem; font-size: 0.86rem; line-height: 1.55; color: var(--color-text); }
+.sg-ai-explanation { background: #fff; border: 1px dashed #D8E4F2; border-radius: 10px; padding: 0.75rem 0.9rem; }
+.sg-ai-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; }
+
+@media (max-width: 640px) {
+    .sg-ai-grid { grid-template-columns: 1fr; }
+}
