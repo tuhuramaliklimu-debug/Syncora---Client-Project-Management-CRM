@@ -39,7 +39,10 @@ $pageTitle = 'New Change Request';
                 <div class="sg-empty">
                     <div class="sg-empty-icon"><i class="bi bi-folder-x"></i></div>
                     <h3>No active projects</h3>
-                    <p>Change requests can only be raised on your projects that are still in progress.</p>
+                    <p>Change requests can only be raised on your projects that are still in progress.
+                       If you expected to see a project here, ask your freelancer to link your account
+                       (the email you signed up with) to your client profile
+                       under <strong>Clients → Edit → Link Portal Login</strong>.</p>
                     <a href="<?= Auth::base('scope-guard') ?>" class="btn-secondary">Back to ScopeGuard</a>
                 </div>
             <?php else: ?>
