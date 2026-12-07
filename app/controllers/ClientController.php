@@ -39,7 +39,8 @@ class ClientController {
         $status = trim($_GET['status'] ?? '');
 
         $stats   = $this->model->getStats($userId, $role);
-        $clients = $this->model->getAll($userId, $role, $search ?: null, $status ?: null);
+        $pager   = $this->model->getAll($userId, $role, $search ?: null, $status ?: null, max(1, (int)($_GET['page'] ?? 1)));
+        $clients = $pager['rows'];
 
         require __DIR__ . '/../views/clients/index.php';
     }

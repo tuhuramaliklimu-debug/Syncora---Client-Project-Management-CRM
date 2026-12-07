@@ -2,8 +2,13 @@
 // app/models/Project.php — Handles project database operations and lifecycle management
 
 require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/../helpers/PaginatedList.php';
 
 class Project {
+    use PaginatedList;
+
+    public const PER_PAGE = 10;
+
     private PDO $db;
 
     public const STATUSES = [
@@ -120,7 +125,8 @@ class Project {
         ?string $status = null,
         ?int $clientId = null,
         string $sort = 'created_at',
-        string $direction = 'DESC'
+        string $direction = 'DESC',
+        int $page = 0
     ): array {
         $conditions = [];
         $params = [];
@@ -166,7 +172,7 @@ class Project {
         $sortColumn = $allowedSorts[$sort] ?? 'p.created_at';
         $dir = strtoupper($direction) === 'ASC' ? 'ASC' : 'DESC';
 
-        $sql = "SELECT 
+        $select = "
                     p.*,
                     c.name AS client_name,
                     c.company_name AS client_company,
@@ -175,16 +181,13 @@ class Project {
                     (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status = 'completed') AS completed_tasks,
                     (SELECT COUNT(*) FROM milestones m WHERE m.project_id = p.id) AS total_milestones,
                     COALESCE((SELECT SUM(i.total_amount) FROM invoices i WHERE i.project_id = p.id), 0) AS total_invoiced,
-                    COALESCE((SELECT SUM(i.paid_amount) FROM invoices i WHERE i.project_id = p.id), 0) AS total_paid
-                FROM projects p
+                    COALESCE((SELECT SUM(i.paid_amount) FROM invoices i WHERE i.project_id = p.id), 0) AS total_paid";
+        $from = "FROM projects p
                 JOIN clients c ON c.id = p.client_id
                 JOIN users u ON u.id = p.user_id
-                $whereClause
-                ORDER BY $sortColumn $dir";
+                $whereClause";
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return $this->paginate($select, $from, "$sortColumn $dir, p.id $dir", $params, $page);
     }
 
     /**

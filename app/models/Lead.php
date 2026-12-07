@@ -2,8 +2,13 @@
 // app/models/Lead.php — Handles lead and sales pipeline database operations
 
 require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/../helpers/PaginatedList.php';
 
 class Lead {
+    use PaginatedList;
+
+    public const PER_PAGE = 10;
+
     private PDO $db;
 
     public const STAGES = [
@@ -81,7 +86,8 @@ class Lead {
         ?string $status = null,
         ?string $source = null,
         string $sort = 'created_at',
-        string $direction = 'DESC'
+        string $direction = 'DESC',
+        int $page = 0
     ): array {
         $conditions = [];
         $params = [];
@@ -124,20 +130,17 @@ class Lead {
         $sortColumn = $allowedSorts[$sort] ?? 'l.created_at';
         $dir = strtoupper($direction) === 'ASC' ? 'ASC' : 'DESC';
 
-        $sql = "SELECT 
+        $select = "
                     l.*,
                     u.name AS owner_name,
                     c.name AS client_name,
-                    c.company_name AS client_company
-                FROM leads l
+                    c.company_name AS client_company";
+        $from = "FROM leads l
                 LEFT JOIN users u ON u.id = l.user_id
                 LEFT JOIN clients c ON c.id = l.client_id
-                $whereClause
-                ORDER BY $sortColumn $dir";
+                $whereClause";
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return $this->paginate($select, $from, "$sortColumn $dir, l.id $dir", $params, $page);
     }
 
     /**
