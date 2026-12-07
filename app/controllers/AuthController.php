@@ -6,6 +6,8 @@ require_once __DIR__ . '/../helpers/Auth.php';
 require_once __DIR__ . '/../helpers/GoogleAuth.php';
 
 class AuthController {
+    private const INACTIVE_MESSAGE = 'This account has been suspended. Please contact the administrator.';
+
     private User $user;
 
     public function __construct() {
@@ -71,6 +73,7 @@ class AuthController {
     public function loginForm(): void {
         Auth::redirectIfLogged();
         $selectedRole = $this->sanitizeRole($_GET['role'] ?? 'freelancer');
+        $error        = Auth::getFlash('error'); // e.g. "account suspended" after a forced sign-out
         require __DIR__ . '/../views/auth/login.php';
     }
 
@@ -85,6 +88,12 @@ class AuthController {
 
         if (!$user || !$user['password'] || !password_verify($password, $user['password'])) {
             $error = 'Invalid email or password.';
+            require __DIR__ . '/../views/auth/login.php';
+            return;
+        }
+
+        if ($user['status'] !== 'active') {
+            $error = self::INACTIVE_MESSAGE;
             require __DIR__ . '/../views/auth/login.php';
             return;
         }
@@ -183,6 +192,12 @@ class AuthController {
 
         if (!$user) {
             $error = 'Account creation failed. Please try again.';
+            require __DIR__ . '/../views/auth/login.php';
+            return;
+        }
+
+        if ($user['status'] !== 'active') {
+            $error = self::INACTIVE_MESSAGE;
             require __DIR__ . '/../views/auth/login.php';
             return;
         }

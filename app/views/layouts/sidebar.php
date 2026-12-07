@@ -38,7 +38,7 @@ $isActive = function (string $segment) use ($currentUri, $sidebarBase): string {
             <i class="bi bi-layers-half"></i>
         </div>
         <span class="brand-name">Syncora</span>
-        <span class="brand-badge">CRM</span>
+        <span class="brand-badge"><?= Auth::role() === 'admin' ? 'ADMIN' : 'CRM' ?></span>
     </a>
 
     <!-- Navigation Links -->
@@ -98,6 +98,14 @@ $isActive = function (string $segment) use ($currentUri, $sidebarBase): string {
             <i class="bi bi-bar-chart-line"></i>
             <span>Reports</span>
         </a>
+
+        <?php if (Auth::role() === 'admin'): ?>
+            <div class="nav-label">Administration</div>
+            <a href="<?= Auth::base('admin/users') ?>" class="nav-item-link <?= $isActive('admin') ?>">
+                <i class="bi bi-people"></i>
+                <span>Users</span>
+            </a>
+        <?php endif; ?>
     </nav>
 
     <!-- User Profile Footer -->
