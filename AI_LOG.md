@@ -773,3 +773,32 @@ phase 1 : Authentication
     | Notification edge cases | 8 |
     | Recalculate | 11 |
     | Access audit | 96 |
+
+## Phase 32: Pagination on Clients, Leads, Projects and Tasks (2026-12-07, branch `pagination`)
+
+- **Goal:** PRD 5.11 asks for 10 records per page. Invoices, ScopeGuard and Files had it; these four lists showed every record on one page.
+- **Change:** a shared `PaginatedList` trait (count + `LIMIT/OFFSET` in one place) and one shared pagination partial with query-only links, so search and filters survive page changes.
+- **Testing:** new suite, 74 checks (page sizes, last page, out-of-range pages, filters kept across pages, other users' records never counted). All regression suites pass.
+
+## Phase 33: ScopeGuard AI Estimator (2026-12-07)
+
+- **Goal:** when a client submits a change request, draft the extra hours, cost and timeline impact, and flag whether the request is really out of scope. The freelancer edits it and sends it.
+- **Flow:**
+  - The freelancer clicks **Draft with AI** on a pending request. It runs on demand, not at submission, so the client never waits and drafts are only paid for when wanted.
+  - The model reads the project (description, budget, dates, tasks, milestones, earlier requests) and the request, and returns a verdict (out of scope / in scope / unclear), hours, cost, days, assumptions, risks, questions and a client-facing explanation.
+  - **Use this draft** fills the existing estimate form; sending is unchanged.
+  - The draft is stored on the request (`ai_draft`, `ai_drafted_at`) and shown only to the freelancer. Attachments are not sent to the AI.
+- **Providers:** Google Gemini (`gemini-3.8-flash`, free tier) when `GEMINI_API_KEY` is set, or Claude (`claude-opus-5-5`, with server-side fallback) when `ANTHROPIC_API_KEY` is set. Needs `composer install`. Without a key the panel shows "AI not set up" and nothing else changes.
+- **Safeguards:** user text is wrapped as data in the prompt; output must match a strict JSON schema and is clamped before display; 10 drafts per 10 minutes per session; errors become plain messages (bad key, free limit used up, busy, refused, cut off).
+- **Testing:** unit 29, page flow 29, fake Claude API 10 and fake Gemini API 15 checks. All regression suites pass.
+
+## Phase 34: Invite Clients to the Portal (2026-12-08, branch `client-invite`)
+
+- **Problem:** a client only saw their projects after the freelancer linked their login by hand, and clients who signed up themselves stayed unlinked with no explanation (ScopeGuard showed "No active projects").
+- **Invite flow:**
+  - **Invite to Portal** on the client page. The link is emailed when mail is set up; otherwise it is shown once for the freelancer to send.
+  - The client opens the link: a new client sets a password; a client with an account enters it. The email is fixed to the invited one, the account is a client account, and the record is linked in the same step.
+  - Links last 7 days, work once, stop working when the invite is resent, and only a SHA-256 hash is stored.
+- **Also:** ScopeGuard's "No active projects" page now tells the client to ask for their account to be linked.
+- **Testing:** new suite, 45 checks (who may invite, CSRF, token reuse, expiry, resend, wrong password, logged in as another account, posted email/role ignored, escaping). Regression suites pass: ScopeGuard 131, access audit 96, admin 58, pagination 74, profile 45, dashboard 33, progress updates 36.
+- **Open:** the manual **Link Portal Login** dropdown still lists every client account to every freelancer; it can go now that invites exist.
