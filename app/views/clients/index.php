@@ -165,7 +165,7 @@ function getClientAvatarColor(int $id): string {
                 <div class="table-card-header">
                     <h2 class="table-card-title">
                         <i class="bi bi-people" style="color:var(--color-primary);"></i>
-                        <span>Client Records (<?= count($clients) ?>)</span>
+                        <span>Client Records (<?= $pager['total'] ?>)</span>
                     </h2>
                 </div>
 
@@ -283,6 +283,7 @@ function getClientAvatarColor(int $id): string {
                     </div>
                 <?php endif; ?>
             </div>
+            <?php require __DIR__ . '/../layouts/pagination.php'; ?>
         </main>
     </div>
 </div>

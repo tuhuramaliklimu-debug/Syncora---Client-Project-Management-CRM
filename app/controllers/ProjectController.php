@@ -56,7 +56,8 @@ class ProjectController {
         $viewMode  = in_array($_GET['view'] ?? '', ['grid', 'list'], true) ? $_GET['view'] : 'grid';
 
         $stats    = $this->model->getStats($userId, $role);
-        $projects = $this->model->getAll($userId, $role, $search ?: null, $status ?: null, $clientId, $sort, $direction);
+        $pager    = $this->model->getAll($userId, $role, $search ?: null, $status ?: null, $clientId, $sort, $direction, max(1, (int)($_GET['page'] ?? 1)));
+        $projects = $pager['rows'];
         $clients  = ($role !== 'client' && $role !== 'customer') ? $this->model->getUserClients($userId, $role) : [];
 
         require __DIR__ . '/../views/projects/index.php';

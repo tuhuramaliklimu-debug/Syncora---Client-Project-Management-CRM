@@ -55,7 +55,10 @@ class TaskController {
         $viewMode  = in_array($_GET['view'] ?? '', ['board', 'list'], true) ? $_GET['view'] : 'list';
 
         $stats    = $this->model->getStats($userId, $role);
-        $tasks    = $this->model->getAll($userId, $role, $search ?: null, $status ?: null, $priority ?: null, $projectId);
+        // The Kanban board shows every task; the list view is paginated.
+        $pager    = $this->model->getAll($userId, $role, $search ?: null, $status ?: null, $priority ?: null, $projectId, $viewMode === 'board' ? 0 : max(1, (int)($_GET['page'] ?? 1)));
+        $tasks    = $pager['rows'];
+        $pager    = $viewMode === 'board' ? null : $pager;
         $projects = $this->model->getUserProjects($userId, $role);
 
         // Group tasks by status for Kanban Board view

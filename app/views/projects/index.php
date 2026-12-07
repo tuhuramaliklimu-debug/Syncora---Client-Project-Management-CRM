@@ -568,6 +568,7 @@ $filterUrl = function(array $overrides = []) use ($currentStatus, $currentClient
                 </div>
             <?php endif; ?>
 
+            <?php require __DIR__ . '/../layouts/pagination.php'; ?>
         </main>
     </div>
 </div>

@@ -2,8 +2,13 @@
 // app/models/Client.php — Handles client database operations
 
 require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/../helpers/PaginatedList.php';
 
 class Client {
+    use PaginatedList;
+
+    public const PER_PAGE = 10;
+
     private PDO $db;
 
     public function __construct() {
@@ -40,7 +45,7 @@ class Client {
     /**
      * Retrieve all clients with filters and related counts (projects, billing)
      */
-    public function getAll(int $userId, string $role, ?string $search = null, ?string $status = null): array {
+    public function getAll(int $userId, string $role, ?string $search = null, ?string $status = null, int $page = 0): array {
         $conditions = [];
         $params = [];
 
@@ -65,18 +70,15 @@ class Client {
 
         $whereClause = !empty($conditions) ? 'WHERE ' . implode(' AND ', $conditions) : '';
 
-        $sql = "SELECT 
+        $select = "
                     c.*,
                     (SELECT COUNT(*) FROM projects p WHERE p.client_id = c.id) AS projects_count,
                     COALESCE((SELECT SUM(i.total_amount) FROM invoices i WHERE i.client_id = c.id), 0) AS total_billed,
-                    COALESCE((SELECT SUM(i.paid_amount) FROM invoices i WHERE i.client_id = c.id), 0) AS total_paid
-                FROM clients c
-                $whereClause
-                ORDER BY c.created_at DESC";
+                    COALESCE((SELECT SUM(i.paid_amount) FROM invoices i WHERE i.client_id = c.id), 0) AS total_paid";
+        $from = "FROM clients c
+                $whereClause";
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return $this->paginate($select, $from, "c.created_at DESC, c.id DESC", $params, $page);
     }
 
     /**

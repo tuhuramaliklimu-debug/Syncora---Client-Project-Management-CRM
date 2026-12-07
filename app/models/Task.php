@@ -2,8 +2,13 @@
 // app/models/Task.php — Handles Task database operations and project progress syncing
 
 require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/../helpers/PaginatedList.php';
 
 class Task {
+    use PaginatedList;
+
+    public const PER_PAGE = 10;
+
     private PDO $db;
 
     public function __construct() {
@@ -59,7 +64,8 @@ class Task {
         ?string $search = null,
         ?string $status = null,
         ?string $priority = null,
-        ?int $projectId = null
+        ?int $projectId = null,
+        int $page = 0
     ): array {
         $conditions = [];
         $params = [];
@@ -99,27 +105,24 @@ class Task {
 
         $whereClause = !empty($conditions) ? 'WHERE ' . implode(' AND ', $conditions) : '';
 
-        $sql = "SELECT 
+        $select = "
                     t.*,
                     p.title AS project_title,
                     p.status AS project_status,
                     u.name AS assignee_name,
                     u.email AS assignee_email,
                     c.name AS client_name,
-                    c.company_name AS client_company
-                FROM tasks t
+                    c.company_name AS client_company";
+        $from = "FROM tasks t
                 LEFT JOIN projects p ON t.project_id = p.id
                 LEFT JOIN clients c ON p.client_id = c.id
                 LEFT JOIN users u ON t.assigned_to = u.id
-                $whereClause
-                ORDER BY (t.status = 'completed') ASC, 
+                $whereClause";
+
+        return $this->paginate($select, $from, "(t.status = 'completed') ASC, 
                          (t.due_date IS NULL) ASC, 
                          t.due_date ASC, 
-                         t.id DESC";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+                         t.id DESC", $params, $page);
     }
 
     /**

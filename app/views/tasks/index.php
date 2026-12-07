@@ -292,7 +292,7 @@ $filterUrl = function(array $overrides = []) use ($currentStatus, $currentPriori
                     <div class="table-card-header">
                         <h2 class="table-card-title">
                             <i class="bi bi-check2-square" style="color:var(--color-primary);"></i>
-                            <span>Tasks (<?= count($tasks) ?>)</span>
+                            <span>Tasks (<?= $pager['total'] ?? count($tasks) ?>)</span>
                         </h2>
                     </div>
 
@@ -403,6 +403,7 @@ $filterUrl = function(array $overrides = []) use ($currentStatus, $currentPriori
                     <?php endif; ?>
                 </div>
             <?php endif; ?>
+            <?php require __DIR__ . '/../layouts/pagination.php'; ?>
         </main>
     </div>
 </div>

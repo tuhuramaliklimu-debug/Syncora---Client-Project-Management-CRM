@@ -49,7 +49,10 @@ class LeadController {
         $viewMode  = in_array($_GET['view'] ?? '', ['board', 'list'], true) ? $_GET['view'] : 'list';
 
         $stats   = $this->model->getStats($userId, $role);
-        $leads   = $this->model->getAll($userId, $role, $search ?: null, $status ?: null, $source ?: null, $sort, $direction);
+        // The pipeline board shows every lead; the list view is paginated.
+        $pager   = $this->model->getAll($userId, $role, $search ?: null, $status ?: null, $source ?: null, $sort, $direction, $viewMode === 'board' ? 0 : max(1, (int)($_GET['page'] ?? 1)));
+        $leads   = $pager['rows'];
+        $pager   = $viewMode === 'board' ? null : $pager;
         $sources = $this->model->getSources();
 
         // Group leads by stage for Pipeline / Kanban Board view and calculate stage totals

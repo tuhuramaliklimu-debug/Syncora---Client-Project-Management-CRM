@@ -370,6 +370,7 @@ $filterUrl = function(array $overrides = []) use ($currentStatus, $currentSource
                 <?php endif; ?>
             <?php endif; ?>
 
+            <?php require __DIR__ . '/../layouts/pagination.php'; ?>
         </main>
     </div>
 </div>
