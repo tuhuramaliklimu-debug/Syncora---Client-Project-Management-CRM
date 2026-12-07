@@ -6,6 +6,7 @@
 //
 // Provided by ScopeGuardController::view():
 //   $request, $history, $isClient, $status, $canEstimate, $canDecide, $canEdit
+// The AI draft panel (freelancer only) reads $request['ai_draft'] — see AiEstimator.
 
 $requestId   = (int)$request['id'];
 $pageTitle   = $request['title'] . ' — ScopeGuard';
@@ -14,6 +15,8 @@ $hasEstimate = $status !== 'pending';
 $isDecided   = in_array($status, ['approved', 'rejected'], true);
 $cost        = (float)$request['estimated_cost'];
 $days        = (int)$request['estimated_days'];
+$aiReady     = $canEstimate && AiEstimator::isAvailable();
+$aiDraft     = $canEstimate && !empty($request['ai_draft']) ? json_decode($request['ai_draft'], true) : null;
 
 $formatDate     = fn(?string $d): string => $d ? date('M j, Y', strtotime($d)) : 'Not set';
 $formatDateTime = fn(?string $d): string => $d ? date('M j, Y g:i a', strtotime($d)) : '—';
@@ -144,6 +147,85 @@ $formatBytes    = fn(int $b): string => $b >= 1048576 ? round($b / 1048576, 1) .
                             <?php endif; ?>
 
                             <?php if ($canEstimate): ?>
+                                <!-- AI estimate assistant: drafts only; nothing reaches the client until the form below is sent -->
+                                <div class="sg-ai" id="ai-draft">
+                                    <div class="sg-ai-head">
+                                        <div>
+                                            <div class="sg-ai-title"><i class="bi bi-stars"></i> AI estimate assistant</div>
+                                            <p class="sg-muted sg-ai-intro">
+                                                Reads the project's scope and this request, then drafts the extra hours, cost and time
+                                                and says whether it is really new work. Only you see the draft; it can take up to a minute.
+                                            </p>
+                                        </div>
+                                        <?php if ($aiReady): ?>
+                                            <form method="POST" action="<?= Auth::base('scope-guard/ai-draft') ?>" data-async style="margin:0;">
+                                                <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
+                                                <input type="hidden" name="id" value="<?= $requestId ?>">
+                                                <button type="submit" class="btn-secondary sg-ai-btn">
+                                                    <i class="bi bi-<?= $aiDraft ? 'arrow-repeat' : 'stars' ?>"></i>
+                                                    <span><?= $aiDraft ? 'Regenerate' : 'Draft with AI' ?></span>
+                                                </button>
+                                            </form>
+                                        <?php else: ?>
+                                            <span class="sg-ai-off" title="Run composer install and set GEMINI_API_KEY or ANTHROPIC_API_KEY in .env">
+                                                <i class="bi bi-plug"></i> AI not set up
+                                            </span>
+                                        <?php endif; ?>
+                                    </div>
+
+                                    <?php if ($aiDraft): ?>
+                                        <?php $verdict = isset(AiEstimator::VERDICTS[$aiDraft['verdict'] ?? '']) ? $aiDraft['verdict'] : 'unclear'; ?>
+                                        <div class="sg-ai-verdict sg-ai-verdict-<?= $verdict ?>">
+                                            <strong><i class="bi bi-<?= ['out_of_scope' => 'exclamation-diamond', 'in_scope' => 'check2-circle', 'unclear' => 'question-circle'][$verdict] ?>"></i>
+                                                <?= AiEstimator::VERDICTS[$verdict] ?></strong>
+                                            <?php if (($aiDraft['verdict_reason'] ?? '') !== ''): ?>
+                                                <p><?= htmlspecialchars($aiDraft['verdict_reason']) ?></p>
+                                            <?php endif; ?>
+                                        </div>
+
+                                        <div class="sg-estimate-grid sg-ai-grid">
+                                            <div class="sg-estimate-box">
+                                                <span class="sg-estimate-label">Extra effort</span>
+                                                <span class="sg-estimate-value"><?= rtrim(rtrim(number_format((float)$aiDraft['estimated_hours'], 1), '0'), '.') ?> h</span>
+                                            </div>
+                                            <div class="sg-estimate-box">
+                                                <span class="sg-estimate-label">Additional cost</span>
+                                                <span class="sg-estimate-value">+<?= ScopeRequest::formatMoney((float)$aiDraft['estimated_cost']) ?></span>
+                                            </div>
+                                            <div class="sg-estimate-box">
+                                                <span class="sg-estimate-label">Additional time</span>
+                                                <span class="sg-estimate-value">+<?= (int)$aiDraft['estimated_days'] ?> day<?= (int)$aiDraft['estimated_days'] === 1 ? '' : 's' ?></span>
+                                            </div>
+                                        </div>
+
+                                        <?php foreach (['assumptions' => 'Assumptions', 'risks' => 'Risks', 'questions_for_client' => 'Questions to ask the client'] as $key => $label): ?>
+                                            <?php if (!empty($aiDraft[$key])): ?>
+                                                <h4 class="sg-subhead"><?= $label ?></h4>
+                                                <ul class="sg-ai-list">
+                                                    <?php foreach ($aiDraft[$key] as $item): ?>
+                                                        <li><?= htmlspecialchars($item) ?></li>
+                                                    <?php endforeach; ?>
+                                                </ul>
+                                            <?php endif; ?>
+                                        <?php endforeach; ?>
+
+                                        <?php if (($aiDraft['client_explanation'] ?? '') !== ''): ?>
+                                            <h4 class="sg-subhead">Draft explanation for the client</h4>
+                                            <div class="sg-prose sg-ai-explanation"><?= htmlspecialchars($aiDraft['client_explanation']) ?></div>
+                                        <?php endif; ?>
+
+                                        <div class="sg-ai-foot">
+                                            <span class="sg-muted">AI draft · <?= $formatDateTime($request['ai_drafted_at']) ?> · check it before sending</span>
+                                            <button type="button" class="btn-action-primary sg-ai-use"
+                                                    data-cost="<?= htmlspecialchars(number_format((float)$aiDraft['estimated_cost'], 2, '.', '')) ?>"
+                                                    data-days="<?= (int)$aiDraft['estimated_days'] ?>"
+                                                    data-explanation="<?= htmlspecialchars($aiDraft['client_explanation'] ?? '') ?>">
+                                                <i class="bi bi-box-arrow-in-down"></i> <span>Use this draft</span>
+                                            </button>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+
                                 <form method="POST" action="<?= Auth::base('scope-guard/estimate') ?>" data-async
                                       class="sg-estimate-form <?= $hasEstimate ? 'sg-revise' : '' ?>"
                                       data-confirm="<?= $hasEstimate ? 'Send the revised estimate to the client?' : 'Send this estimate to the client? They will be notified to approve or reject it.' ?>"

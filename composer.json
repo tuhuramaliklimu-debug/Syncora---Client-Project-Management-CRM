@@ -1,0 +1,16 @@
+{
+    "name": "syncora/syncora",
+    "description": "Syncora — client & project management CRM",
+    "type": "project",
+    "require": {
+        "php": ">=8.1",
+        "anthropic-ai/sdk": "^1.17",
+        "guzzlehttp/guzzle": "^7"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "php-http/discovery": false
+        }
+    }
+}

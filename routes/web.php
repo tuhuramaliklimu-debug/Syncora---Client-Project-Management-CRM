@@ -112,6 +112,7 @@ return [
     ['POST', '/scope-guard/edit',       'ScopeGuardController', 'update'],
     ['GET',  '/scope-guard/attachment', 'ScopeGuardController', 'attachment'],
     ['POST', '/scope-guard/estimate',   'ScopeGuardController', 'estimate'],
+    ['POST', '/scope-guard/ai-draft',   'ScopeGuardController', 'aiDraft'],
     ['POST', '/scope-guard/decide',     'ScopeGuardController', 'decide'],
     ['POST', '/scope-guard/delete',     'ScopeGuardController', 'delete'],
 

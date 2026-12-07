@@ -184,6 +184,9 @@ class ScopeRequest {
                     p.status         AS project_status,
                     p.budget         AS project_budget,
                     p.deadline       AS project_deadline,
+                    p.description    AS project_description,
+                    p.start_date     AS project_start_date,
+                    p.progress       AS project_progress,
                     p.user_id        AS freelancer_id,
                     c.name           AS client_name,
                     c.company_name   AS client_company,
@@ -371,6 +374,41 @@ class ScopeRequest {
      * Step 3 — the project's freelancer (or an admin) sends or revises the estimate.
      * Not allowed once the client has decided.
      */
+    // ── AI estimate drafts (freelancer-only; see AiEstimator) ────────────────
+
+    /**
+     * What the AI needs besides the request itself: the project's tasks, milestones
+     * and its other change requests (approved ones have already extended the scope).
+     */
+    public function getAiContext(int $projectId, int $excludeRequestId): array {
+        $tasks = $this->db->prepare(
+            "SELECT title, status FROM tasks WHERE project_id = ? ORDER BY id LIMIT 60"
+        );
+        $tasks->execute([$projectId]);
+
+        $milestones = $this->db->prepare(
+            "SELECT title, status, target_date FROM milestones WHERE project_id = ? ORDER BY target_date IS NULL, target_date, id LIMIT 30"
+        );
+        $milestones->execute([$projectId]);
+
+        $others = $this->db->prepare(
+            "SELECT title, status, estimated_cost, estimated_days FROM scope_requests
+             WHERE project_id = ? AND id <> ? ORDER BY created_at DESC, id DESC LIMIT 15"
+        );
+        $others->execute([$projectId, $excludeRequestId]);
+
+        return [
+            'tasks'          => $tasks->fetchAll(PDO::FETCH_ASSOC),
+            'milestones'     => $milestones->fetchAll(PDO::FETCH_ASSOC),
+            'other_requests' => $others->fetchAll(PDO::FETCH_ASSOC),
+        ];
+    }
+
+    public function saveAiDraft(int $id, array $draft): void {
+        $stmt = $this->db->prepare('UPDATE scope_requests SET ai_draft = ?, ai_drafted_at = NOW() WHERE id = ?');
+        $stmt->execute([json_encode($draft, JSON_UNESCAPED_UNICODE), $id]);
+    }
+
     public function saveEstimate(int $id, int $userId, string $role, float $cost, int $days, string $explanation): bool {
         $this->db->beginTransaction();
         try {

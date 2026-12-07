@@ -15,12 +15,14 @@ require_once __DIR__ . '/../models/ScopeRequest.php';
 require_once __DIR__ . '/../helpers/Auth.php';
 require_once __DIR__ . '/../helpers/FileUpload.php';
 require_once __DIR__ . '/../helpers/JsonResponder.php';
+require_once __DIR__ . '/../helpers/AiEstimator.php';
 
 class ScopeGuardController {
     use JsonResponder;
 
     private const MAX_COST = 9999999999.99; // DECIMAL(12,2)
     private const MAX_DAYS = 3650;
+    private const AI_DRAFTS_PER_10_MIN = 10;
 
     private ScopeRequest $model;
 
@@ -272,6 +274,39 @@ class ScopeGuardController {
     }
 
     /**
+     * POST /scope-guard/ai-draft — the freelancer asks the AI to draft an estimate.
+     * The draft is saved on the request for the freelancer only; it is never sent to the client.
+     */
+    public function aiDraft(): void {
+        $this->authorizeFreelancer();
+        $this->requirePost('scope-guard');
+
+        $request = $this->findOrFail((int)($_POST['id'] ?? 0));
+        $id      = (int)$request['id'];
+        $back    = 'scope-guard/view?id=' . $id . '#estimate';
+
+        if (!in_array($request['status'], ['pending', 'estimated'], true)) {
+            $this->respond(false, 'This request has already been decided.', $back, 409);
+        }
+        if (!AiEstimator::isAvailable()) {
+            $this->respond(false, 'AI drafting is not set up on this server.', $back, 503);
+        }
+        if (!$this->allowAiDraft()) {
+            $this->respond(false, 'Too many AI drafts in a short time. Please wait a few minutes.', $back, 429);
+        }
+
+        @set_time_limit(180); // one model call can take a while
+        try {
+            $draft = (new AiEstimator())->draft($request, $this->model->getAiContext((int)$request['project_id'], $id));
+        } catch (AiEstimatorException $e) {
+            $this->respond(false, $e->getMessage(), $back, 502);
+        }
+
+        $this->model->saveAiDraft($id, $draft);
+        $this->respond(true, 'AI draft ready. Check it, then use it to fill in the estimate.', $back);
+    }
+
+    /**
      * POST /scope-guard/decide — steps 4–5: client approves or rejects the estimate
      */
     public function decide(): void {
@@ -335,6 +370,17 @@ class ScopeGuardController {
         if (!in_array(Auth::role(), ['freelancer', 'admin'], true)) {
             $this->deny('Only the project freelancer can provide estimates.', 403, 'scope-guard');
         }
+    }
+
+    /** shortcut: per-session cap on AI drafts; move to a per-user DB counter if real users abuse it. */
+    private function allowAiDraft(): bool {
+        $recent = array_filter($_SESSION['ai_drafts'] ?? [], fn($t) => $t > time() - 600);
+        if (count($recent) >= self::AI_DRAFTS_PER_10_MIN) {
+            return false;
+        }
+        $recent[] = time();
+        $_SESSION['ai_drafts'] = array_values($recent);
+        return true;
     }
 
     /**
