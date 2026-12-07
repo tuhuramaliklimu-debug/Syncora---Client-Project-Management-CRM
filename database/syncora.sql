@@ -231,6 +231,8 @@ CREATE TABLE IF NOT EXISTS `scope_requests` (
     `deadline_before` DATE DEFAULT NULL,
     `budget_after` DECIMAL(12, 2) DEFAULT NULL,
     `deadline_after` DATE DEFAULT NULL,
+    `ai_draft` TEXT DEFAULT NULL COMMENT 'Latest AI estimate draft (JSON) — freelancer-only',
+    `ai_drafted_at` TIMESTAMP NULL DEFAULT NULL,
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Submission time',
     `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX `idx_scope_requests_project_id` (`project_id`),
