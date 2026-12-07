@@ -70,7 +70,11 @@ $notifReturn = trim(substr(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH
         </details>
         <?php endif; ?>
 
-        <span class="role-pill"><?= $role ?></span>
+        <?php if ($role === 'admin'): ?>
+            <span class="role-pill"><i class="bi bi-shield-lock-fill"></i> Admin</span>
+        <?php else: ?>
+            <span class="role-pill"><?= $role ?></span>
+        <?php endif; ?>
 
         <span class="text-muted d-none d-md-inline" style="font-size:0.82rem; color:var(--color-muted);">
             <?= date('D, M j, Y') ?>

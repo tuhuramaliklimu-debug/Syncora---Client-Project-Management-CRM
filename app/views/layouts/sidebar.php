@@ -38,7 +38,7 @@ $isActive = function (string $segment) use ($currentUri, $sidebarBase): string {
             <i class="bi bi-layers-half"></i>
         </div>
         <span class="brand-name">Syncora</span>
-        <span class="brand-badge">CRM</span>
+        <span class="brand-badge"><?= Auth::role() === 'admin' ? 'ADMIN' : 'CRM' ?></span>
     </a>
 
     <!-- Navigation Links -->
