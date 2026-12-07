@@ -20,6 +20,8 @@ return [
     ['GET',  '/login',                'AuthController', 'loginForm'],
     ['POST', '/login',                'AuthController', 'login'],
     ['GET',  '/logout',               'AuthController', 'logout'],
+    ['GET',  '/invite',               'AuthController', 'inviteForm'],
+    ['POST', '/invite',               'AuthController', 'acceptInvite'],
 
     // ── Google OAuth 2.0 ──────────────────────────────────────────────────────
     ['GET',  '/auth/google',          'AuthController', 'googleRedirect'],
@@ -47,6 +49,7 @@ return [
     ['GET',  '/clients/edit/{id}',  'ClientController', 'edit'],
     ['POST', '/clients/edit',       'ClientController', 'update'],
     ['POST', '/clients/delete',     'ClientController', 'delete'],
+    ['POST', '/clients/invite',     'ClientController', 'invite'],
 
     // ── Leads ─────────────────────────────────────────────────────────────────
     ['GET',  '/leads',              'LeadController', 'index'],

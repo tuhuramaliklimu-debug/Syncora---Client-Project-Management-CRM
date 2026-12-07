@@ -212,6 +212,88 @@ class AuthController {
         Auth::logout();
     }
 
+    // ── GET /invite?token=… — client portal invite ────────────────────────
+    public function inviteForm(): void {
+        Auth::start();
+        $token = (string)($_GET['token'] ?? '');
+        $this->renderInvite($token);
+    }
+
+    // ── POST /invite — create / connect the account and link it ───────────
+    public function acceptInvite(): void {
+        Auth::csrfCheck();
+        $token   = (string)($_POST['token'] ?? '');
+        $clients = new Client();
+        $invite  = $clients->findByInvite($token);
+        if (!$invite) {
+            $this->renderInvite($token);
+            return;
+        }
+
+        $existing = $this->user->findByEmail($invite['email']);
+        $mode     = $this->inviteMode($invite, $existing);
+        $error    = null;
+
+        if ($mode === 'signup') {
+            $name     = trim($_POST['name'] ?? '');
+            $password = $_POST['password'] ?? '';
+            if ($name === '' || mb_strlen($name) > 100) {
+                $error = 'Enter your name (up to 100 characters).';
+            } elseif (strlen($password) < 8) {
+                $error = 'Password must be at least 8 characters.';
+            } elseif ($password !== ($_POST['confirm_password'] ?? '')) {
+                $error = 'Passwords do not match.';
+            } elseif (!$this->user->create($name, $invite['email'], $password, 'client')) {
+                $error = 'Account creation failed. Please try again.';
+            } else {
+                $existing = $this->user->findByEmail($invite['email']);
+            }
+        } elseif ($mode === 'login') {
+            if (!$existing['password'] || !password_verify($_POST['password'] ?? '', $existing['password'])) {
+                $error = 'Incorrect password.';
+            }
+        } elseif ($mode !== 'confirm') {
+            $this->renderInvite($token);  // wrong_user / wrong_role / suspended: nothing to submit
+            return;
+        }
+
+        if ($error !== null || !$existing) {
+            $this->renderInvite($token, $error ?? 'Something went wrong. Please try again.');
+            return;
+        }
+
+        if (!$clients->acceptInvite((int)$invite['id'], (int)$existing['id'])) {
+            $this->renderInvite($token, 'This invite was already used. Ask your freelancer for a new one.');
+            return;
+        }
+        Auth::login($existing);
+        Auth::setFlash('success', 'Your portal account is linked. You can now follow your projects with ' . $invite['owner_name'] . '.');
+        Auth::redirect('dashboard');
+    }
+
+    /** What the invite page should ask for: signup, login, confirm, wrong_user, wrong_role or suspended. */
+    private function inviteMode(array $invite, array|false $existing): string {
+        if (Auth::check() && (!$existing || Auth::id() !== (int)$existing['id'])) {
+            return 'wrong_user';
+        }
+        if (!$existing) {
+            return 'signup';
+        }
+        if (!in_array($existing['role'], ['client', 'customer'], true)) {
+            return 'wrong_role';
+        }
+        if ($existing['status'] !== 'active') {
+            return 'suspended';
+        }
+        return Auth::check() ? 'confirm' : 'login';
+    }
+
+    private function renderInvite(string $token, ?string $error = null): void {
+        $invite = (new Client())->findByInvite($token);
+        $mode   = $invite ? $this->inviteMode($invite, $this->user->findByEmail($invite['email'])) : 'invalid';
+        require __DIR__ . '/../views/auth/invite.php';
+    }
+
     // ── Helper: validate & sanitize role ───────────────────────────────────
     private function sanitizeRole(string $role): string {
         return in_array($role, ['freelancer', 'client', 'customer'], true) ? $role : 'freelancer';

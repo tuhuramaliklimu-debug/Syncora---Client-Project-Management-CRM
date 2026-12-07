@@ -3,6 +3,7 @@
 
 require_once __DIR__ . '/../models/Client.php';
 require_once __DIR__ . '/../helpers/Auth.php';
+require_once __DIR__ . '/../helpers/Mailer.php';
 
 class ClientController {
     private Client $model;
@@ -296,5 +297,65 @@ class ClientController {
         }
 
         Auth::redirect('clients');
+    }
+
+    /**
+     * POST /clients/invite — Email the client a link to create (or connect) their portal login
+     */
+    public function invite(): void {
+        $this->authorize();
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            Auth::redirect('clients');
+        }
+        Auth::csrfCheck();
+
+        $id     = (int)($_POST['id'] ?? 0);
+        $client = $id > 0 ? $this->model->findById($id, Auth::id(), Auth::role()) : null;
+        if (!$client) {
+            Auth::setFlash('error', 'Client not found or you do not have permission to invite them.');
+            Auth::redirect('clients');
+        }
+        $back = 'clients/view?id=' . $id;
+
+        if (!empty($client['client_user_id'])) {
+            Auth::setFlash('error', 'This client already has a portal account linked.');
+            Auth::redirect($back);
+        }
+        if (!filter_var($client['email'], FILTER_VALIDATE_EMAIL)) {
+            Auth::setFlash('error', 'Add a valid email address for this client before inviting them.');
+            Auth::redirect($back);
+        }
+        $existing = (new User())->findByEmail($client['email']);
+        if ($existing && !in_array($existing['role'], ['client', 'customer'], true)) {
+            Auth::setFlash('error', 'That email belongs to a non-client account, so it cannot be used for the client portal.');
+            Auth::redirect($back);
+        }
+
+        $token = $this->model->createInvite($id);
+        if ($token === null) {
+            Auth::setFlash('error', 'Could not create the invite. Please try again.');
+            Auth::redirect($back);
+        }
+
+        $link  = Mailer::url('invite?token=' . $token);
+        $owner = Auth::name();
+        $days  = Client::INVITE_DAYS;
+        $sent  = Mailer::send(
+            $client['email'], $client['name'],
+            "$owner invited you to the Syncora client portal",
+            "Hi {$client['name']},\n\n$owner invited you to follow your projects on Syncora: progress, invoices, files and change requests.\n\nOpen this link to set up your login (valid for $days days):\n$link\n",
+            '<p>Hi ' . htmlspecialchars($client['name']) . ',</p>'
+            . '<p>' . htmlspecialchars($owner) . ' invited you to follow your projects on Syncora: progress, invoices, files and change requests.</p>'
+            . '<p><a href="' . htmlspecialchars($link) . '">Set up your login</a> (the link is valid for ' . $days . ' days).</p>'
+        );
+
+        if ($sent) {
+            Auth::setFlash('success', "Invite emailed to {$client['email']}. The link works for $days days.");
+        } else {
+            Auth::setFlash('success', "Invite created. Email isn't set up, so copy the link below and send it to the client yourself.");
+            Auth::setFlash('invite_link', $link); // shown once on the client page
+        }
+        Auth::redirect($back);
     }
 }

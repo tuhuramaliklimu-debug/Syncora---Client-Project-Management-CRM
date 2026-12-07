@@ -50,6 +50,8 @@ CREATE TABLE IF NOT EXISTS `clients` (
     `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     `user_id` INT UNSIGNED NOT NULL COMMENT 'Freelancer / Owner ID',
     `client_user_id` INT UNSIGNED DEFAULT NULL COMMENT 'Optional linked user account for portal login',
+    `invite_token` CHAR(64) DEFAULT NULL COMMENT 'SHA-256 of the pending portal invite token',
+    `invite_expires_at` DATETIME DEFAULT NULL,
     `name` VARCHAR(100) NOT NULL,
     `company_name` VARCHAR(150) DEFAULT NULL,
     `email` VARCHAR(150) NOT NULL,
@@ -62,6 +64,7 @@ CREATE TABLE IF NOT EXISTS `clients` (
     `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX `idx_clients_user_id` (`user_id`),
     INDEX `idx_clients_client_user_id` (`client_user_id`),
+    UNIQUE INDEX `uq_clients_invite_token` (`invite_token`),
     INDEX `idx_clients_email` (`email`),
     INDEX `idx_clients_status` (`status`),
     CONSTRAINT `fk_clients_user` FOREIGN KEY (`user_id`)

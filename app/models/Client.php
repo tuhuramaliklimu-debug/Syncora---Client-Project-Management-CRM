@@ -263,4 +263,48 @@ class Client {
         $stmt = $this->db->query("SELECT id, name, email, role FROM users WHERE role IN ('client', 'customer') ORDER BY name ASC");
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
+
+    // ── Portal invites ────────────────────────────────────────────────────────
+
+    public const INVITE_DAYS = 7;
+
+    /**
+     * Start (or restart) a portal invite. Returns the raw token for the link — only its hash
+     * is stored — or null if the client is already linked to an account.
+     */
+    public function createInvite(int $id): ?string {
+        $token = bin2hex(random_bytes(32));
+        $stmt  = $this->db->prepare(
+            "UPDATE clients SET invite_token = ?, invite_expires_at = DATE_ADD(NOW(), INTERVAL " . self::INVITE_DAYS . " DAY)
+             WHERE id = ? AND client_user_id IS NULL"
+        );
+        $stmt->execute([hash('sha256', $token), $id]);
+        return $stmt->rowCount() === 1 ? $token : null;
+    }
+
+    /** The client record a still-valid invite link points to (plus the freelancer's name), or null. */
+    public function findByInvite(string $token): ?array {
+        if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
+            return null;
+        }
+        $stmt = $this->db->prepare(
+            "SELECT c.id, c.name, c.email, c.company_name, u.name AS owner_name
+             FROM clients c
+             JOIN users u ON u.id = c.user_id
+             WHERE c.invite_token = ? AND c.invite_expires_at > NOW() AND c.client_user_id IS NULL
+             LIMIT 1"
+        );
+        $stmt->execute([hash('sha256', $token)]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    /** Link the portal account and use up the invite. False if it was used or linked meanwhile. */
+    public function acceptInvite(int $clientId, int $userId): bool {
+        $stmt = $this->db->prepare(
+            "UPDATE clients SET client_user_id = ?, invite_token = NULL, invite_expires_at = NULL
+             WHERE id = ? AND client_user_id IS NULL AND invite_token IS NOT NULL"
+        );
+        $stmt->execute([$userId, $clientId]);
+        return $stmt->rowCount() === 1;
+    }
 }

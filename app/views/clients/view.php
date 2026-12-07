@@ -225,10 +225,34 @@ $flashError   = Auth::getFlash('error');
                             </div>
                         <?php else: ?>
                             <div style="background:#F8FAFC; border:1px solid var(--color-border); border-radius:var(--radius-md); padding:0.85rem; font-size:0.82rem; color:var(--color-muted);">
-                                <i class="bi bi-info-circle"></i> No portal user account linked to this client.
-                                <div style="margin-top:0.4rem;">
+                                <?php
+                                $invitePending = !empty($client['invite_expires_at']) && strtotime($client['invite_expires_at']) > time();
+                                $inviteLink    = Auth::getFlash('invite_link');
+                                ?>
+                                <?php if ($invitePending): ?>
+                                    <i class="bi bi-envelope-paper"></i> Invite sent to <strong><?= htmlspecialchars($client['email']) ?></strong>,
+                                    waiting for the client to accept (link valid until <?= date('M j, Y', strtotime($client['invite_expires_at'])) ?>).
+                                <?php else: ?>
+                                    <i class="bi bi-info-circle"></i> No portal account yet. Invite the client so they can follow their projects,
+                                    pay invoices and send change requests.
+                                <?php endif; ?>
+
+                                <?php if ($inviteLink): ?>
+                                    <label for="inviteLink" style="display:block; margin-top:0.6rem; font-weight:600; color:var(--color-text);">Invite link (shown once):</label>
+                                    <input id="inviteLink" type="text" class="form-control" readonly value="<?= htmlspecialchars($inviteLink) ?>"
+                                           onclick="this.select()" style="font-size:0.78rem; margin-top:0.25rem;">
+                                <?php endif; ?>
+
+                                <form method="POST" action="<?= Auth::base('clients/invite') ?>" style="margin-top:0.6rem;">
+                                    <input type="hidden" name="csrf_token" value="<?= Auth::csrfToken() ?>">
+                                    <input type="hidden" name="id" value="<?= (int)$client['id'] ?>">
+                                    <button type="submit" class="btn-action-primary" style="font-size:0.82rem;">
+                                        <i class="bi bi-send"></i> <?= $invitePending ? 'Resend Invite' : 'Invite to Portal' ?>
+                                    </button>
+                                </form>
+                                <div style="margin-top:0.5rem;">
                                     <a href="<?= Auth::base('clients/edit?id=' . $client['id']) ?>" style="color:var(--color-primary); font-weight:600; text-decoration:none;">
-                                        Link an account in Edit &rarr;
+                                        Or link an existing account in Edit &rarr;
                                     </a>
                                 </div>
                             </div>
