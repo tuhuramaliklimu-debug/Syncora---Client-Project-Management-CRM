@@ -95,6 +95,23 @@ class ProfileController {
         Auth::redirect('profile');
     }
 
+    // ── POST /profile/mcp-token — create (replacing any old one) or revoke ──
+    public function mcpToken(): void {
+        $me = $this->requireUser();
+        Auth::csrfCheck();
+
+        if (($_POST['action'] ?? '') === 'revoke') {
+            $this->user->setMcpToken((int)$me['id'], null);
+            Auth::setFlash('success', 'MCP token revoked. AI assistants using it can no longer reach your account.');
+        } else {
+            $token = 'syn_' . bin2hex(random_bytes(24));
+            $this->user->setMcpToken((int)$me['id'], $token);
+            Auth::setFlash('mcp_token', $token); // shown once on the next page
+            Auth::setFlash('success', 'New MCP token created. Copy it now: it will not be shown again.');
+        }
+        Auth::redirect('profile#mcp');
+    }
+
     // ── Helpers ────────────────────────────────────────────────────────────
     private function requireUser(): array {
         if (!Auth::check()) {

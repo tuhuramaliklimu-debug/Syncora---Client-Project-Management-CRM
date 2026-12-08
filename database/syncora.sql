@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS `users` (
     `email` VARCHAR(150) NOT NULL UNIQUE,
     `google_id` VARCHAR(100) DEFAULT NULL,
     `password` VARCHAR(255) DEFAULT NULL COMMENT 'Hashed via PHP password_hash() (nullable for OAuth logins)',
+    `mcp_token_hash` CHAR(64) DEFAULT NULL COMMENT 'SHA-256 of the personal MCP access token',
     `role` ENUM('admin', 'freelancer', 'client', 'customer') NOT NULL DEFAULT 'freelancer',
     `phone` VARCHAR(30) DEFAULT NULL,
     `avatar` VARCHAR(255) DEFAULT NULL,
@@ -39,7 +40,8 @@ CREATE TABLE IF NOT EXISTS `users` (
     INDEX `idx_users_email` (`email`),
     INDEX `idx_users_google_id` (`google_id`),
     INDEX `idx_users_role` (`role`),
-    INDEX `idx_users_status` (`status`)
+    INDEX `idx_users_status` (`status`),
+    UNIQUE INDEX `uq_users_mcp_token_hash` (`mcp_token_hash`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
@@ -428,6 +430,7 @@ CREATE TABLE IF NOT EXISTS `form_submissions` (
     `submitted_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX `idx_form_submissions_template_id` (`form_template_id`),
     INDEX `idx_form_submissions_client_id` (`client_id`),
+    UNIQUE INDEX `uq_form_submissions_form_client` (`form_template_id`, `client_id`),
     CONSTRAINT `fk_form_submissions_template` FOREIGN KEY (`form_template_id`)
         REFERENCES `form_templates` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT `fk_form_submissions_client` FOREIGN KEY (`client_id`)

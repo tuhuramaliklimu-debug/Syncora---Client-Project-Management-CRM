@@ -94,6 +94,11 @@ $isActive = function (string $segment) use ($currentUri, $sidebarBase): string {
             <span>Files</span>
         </a>
 
+        <a href="<?= Auth::base('forms') ?>" class="nav-item-link <?= $isActive('forms') ?>">
+            <i class="bi bi-ui-checks"></i>
+            <span>Forms</span>
+        </a>
+
         <a href="<?= Auth::base('reports') ?>" class="nav-item-link <?= $isActive('reports') ?>">
             <i class="bi bi-bar-chart-line"></i>
             <span>Reports</span>

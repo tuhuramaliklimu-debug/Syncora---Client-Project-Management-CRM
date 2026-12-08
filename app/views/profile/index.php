@@ -24,6 +24,7 @@ $invalid = fn(array $errors, string $key): string => isset($errors[$key]) ? 'is-
     <link rel="stylesheet" href="<?= Auth::base('assets/css/dashboard.css') ?>?v=<?= filemtime(ROOT . '/public/assets/css/dashboard.css') ?>">
     <link rel="stylesheet" href="<?= Auth::base('assets/css/clients.css') ?>">
     <link rel="stylesheet" href="<?= Auth::base('assets/css/profile.css') ?>?v=<?= filemtime(ROOT . '/public/assets/css/profile.css') ?>">
+    <script src="<?= Auth::base('assets/js/forms.js') ?>" defer></script>
 </head>
 <body>
 
@@ -142,6 +143,65 @@ $invalid = fn(array $errors, string $key): string => isset($errors[$key]) ? 'is-
                             <button type="submit" class="btn-action-primary"><i class="bi bi-key"></i> <span><?= $hasPassword ? 'Change Password' : 'Set Password' ?></span></button>
                         </div>
                     </form>
+                </div>
+
+                <!-- AI assistant (MCP) -->
+                <?php
+                $mcpToken  = Auth::getFlash('mcp_token');
+                $hasMcp    = !empty($me['mcp_token_hash']);
+                $ini       = php_ini_loaded_file();
+                $phpExe    = $ini && is_file(dirname($ini) . '/php.exe') ? dirname($ini) . DIRECTORY_SEPARATOR . 'php.exe' : 'php';
+                $serverPhp = str_replace('/', DIRECTORY_SEPARATOR, ROOT . '/mcp/server.php');
+                $tokenText = $mcpToken ?? 'PASTE-YOUR-TOKEN-HERE';
+                $desktopCfg = json_encode(['mcpServers' => ['syncora' => [
+                    'command' => $phpExe, 'args' => [$serverPhp], 'env' => ['SYNCORA_MCP_TOKEN' => $tokenText],
+                ]]], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+                $cliCmd = 'claude mcp add syncora --env SYNCORA_MCP_TOKEN=' . $tokenText . ' -- "' . $phpExe . '" "' . $serverPhp . '"';
+                ?>
+                <div class="form-card" id="mcp">
+                    <div class="form-card-header">
+                        <h2><i class="bi bi-robot" style="color:var(--color-primary); margin-right:6px;"></i> AI Assistant (MCP)</h2>
+                        <span class="pf-hint"><?= $hasMcp ? '<i class="bi bi-check-circle"></i> Token active' : 'Not connected' ?></span>
+                    </div>
+                    <div class="form-card-body">
+                        <p class="pf-note">
+                            <i class="bi bi-info-circle"></i>
+                            Connect an AI assistant such as Claude Desktop or Claude Code to Syncora.
+                            <?= in_array($me['role'], ['freelancer', 'admin'], true)
+                                ? 'Ask it to create client onboarding forms or project surveys; they are saved as drafts under <strong>Forms</strong> for you to review and publish.'
+                                : 'It can list the forms your freelancer published for you and send your answers.' ?>
+                            The assistant acts as you, with exactly your permissions.
+                        </p>
+
+                        <?php if ($mcpToken): ?>
+                            <label class="form-label" for="mcpToken">Your new token (shown once)</label>
+                            <input id="mcpToken" type="text" class="form-input" readonly value="<?= htmlspecialchars($mcpToken) ?>" onclick="this.select()">
+                            <span class="pf-hint">Treat it like a password. Creating a new token replaces this one.</span>
+                        <?php endif; ?>
+
+                        <label class="form-label" style="margin-top:1rem;" for="mcpDesktop">Claude Desktop: add to <code>claude_desktop_config.json</code></label>
+                        <textarea id="mcpDesktop" class="form-textarea" rows="9" readonly onclick="this.select()" style="font-family:monospace; font-size:0.78rem;"><?= htmlspecialchars($desktopCfg) ?></textarea>
+
+                        <label class="form-label" style="margin-top:1rem;" for="mcpCli">Claude Code: run in a terminal</label>
+                        <input id="mcpCli" type="text" class="form-input" readonly onclick="this.select()" style="font-family:monospace; font-size:0.78rem;" value="<?= htmlspecialchars($cliCmd) ?>">
+
+                        <div class="form-footer" style="gap:0.5rem;">
+                            <?php if ($hasMcp): ?>
+                                <form method="POST" action="<?= Auth::base('profile/mcp-token') ?>"
+                                      data-confirm="Revoke your MCP token? Assistants using it will stop working." data-confirm-label="Revoke" data-confirm-tone="danger">
+                                    <input type="hidden" name="csrf_token" value="<?= Auth::csrfToken() ?>">
+                                    <input type="hidden" name="action" value="revoke">
+                                    <button type="submit" class="btn-secondary"><i class="bi bi-x-circle"></i> <span>Revoke</span></button>
+                                </form>
+                            <?php endif; ?>
+                            <form method="POST" action="<?= Auth::base('profile/mcp-token') ?>"
+                                  <?= $hasMcp ? 'data-confirm="Create a new token? The old one stops working." data-confirm-label="Create new token"' : '' ?>>
+                                <input type="hidden" name="csrf_token" value="<?= Auth::csrfToken() ?>">
+                                <input type="hidden" name="action" value="generate">
+                                <button type="submit" class="btn-action-primary"><i class="bi bi-key"></i> <span><?= $hasMcp ? 'Create New Token' : 'Create Token' ?></span></button>
+                            </form>
+                        </div>
+                    </div>
                 </div>
             </div>
         </main>

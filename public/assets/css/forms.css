@@ -1,0 +1,31 @@
+/* forms.css — Dynamic forms (list, preview, fill-in). Builds on dashboard.css / clients.css. */
+
+.fm-title { font-weight: 600; color: var(--color-text); }
+.fm-back { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; color: var(--color-muted); text-decoration: none; margin-bottom: 0.4rem; }
+.fm-back:hover { color: var(--color-primary); }
+
+.fm-badge { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.74rem; font-weight: 600; }
+.fm-badge-draft     { background: var(--color-warning-bg); color: #8a6100; }
+.fm-badge-published { background: var(--color-success-bg); color: var(--color-success); }
+.fm-badge-archived  { background: #EEF1F5; color: var(--color-muted); }
+
+.fm-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.fm-actions form { margin: 0; }
+.fm-delete { color: var(--color-danger); }
+
+.fm-note { background: var(--color-soft-blue); border: 1px solid var(--color-border); border-radius: var(--radius-md);
+           padding: 0.75rem 1rem; margin-bottom: 1.25rem; font-size: 0.88rem; color: var(--color-text); }
+.fm-note-done { background: var(--color-success-bg); }
+
+.fm-desc { color: var(--color-muted); margin: 0 0 1.25rem; line-height: 1.6; }
+.fm-muted { font-size: 0.8rem; color: var(--color-muted); }
+.fm-help { display: block; margin-top: 0.3rem; font-size: 0.78rem; color: var(--color-muted); }
+.fm-type { margin-left: 0.4rem; padding: 0.05rem 0.45rem; border-radius: var(--radius-sm); background: #EEF1F5;
+           font-size: 0.7rem; font-weight: 500; color: var(--color-muted); text-transform: uppercase; }
+
+.fm-checks { display: flex; flex-direction: column; gap: 0.4rem; }
+.fm-check { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; color: var(--color-text); cursor: pointer; }
+.fm-check input { width: 1rem; height: 1rem; accent-color: var(--color-primary); }
+
+.form-card + .table-card { margin-top: 1.5rem; }
+.fm-answer { max-width: 280px; white-space: normal; word-break: break-word; font-size: 0.85rem; }
