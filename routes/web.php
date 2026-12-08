@@ -38,6 +38,7 @@ return [
     ['GET',  '/profile',              'ProfileController', 'show'],
     ['POST', '/profile',              'ProfileController', 'update'],
     ['POST', '/profile/password',     'ProfileController', 'changePassword'],
+    ['POST', '/profile/mcp-token',    'ProfileController', 'mcpToken'],
 
     // Dynamic forms (created by an AI assistant through mcp/server.php)
     ['GET',  '/forms',                'FormController', 'index'],

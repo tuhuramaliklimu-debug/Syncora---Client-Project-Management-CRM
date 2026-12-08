@@ -82,6 +82,23 @@ class User {
         return $stmt->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
     }
 
+    // ── MCP access token (only its SHA-256 hash is stored) ────────────────
+
+    public function setMcpToken(int $id, ?string $token): void {
+        $this->db->prepare('UPDATE users SET mcp_token_hash = ? WHERE id = ?')
+                 ->execute([$token === null ? null : hash('sha256', $token), $id]);
+    }
+
+    /** The active account a token belongs to, or false. */
+    public function findByMcpToken(string $token): array|false {
+        if (!preg_match('/^syn_[a-f0-9]{48}$/', $token)) {
+            return false;
+        }
+        $stmt = $this->db->prepare("SELECT * FROM users WHERE mcp_token_hash = ? AND status = 'active' LIMIT 1");
+        $stmt->execute([hash('sha256', $token)]);
+        return $stmt->fetch();
+    }
+
     // ── Admin user management ──────────────────────────────────────────────
 
     public const ROLES    = ['admin' => 'Admin', 'freelancer' => 'Freelancer', 'client' => 'Client', 'customer' => 'Customer'];
