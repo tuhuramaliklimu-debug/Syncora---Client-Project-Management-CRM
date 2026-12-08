@@ -802,3 +802,24 @@ phase 1 : Authentication
 - **Also:** ScopeGuard's "No active projects" page now tells the client to ask for their account to be linked.
 - **Testing:** new suite, 45 checks (who may invite, CSRF, token reuse, expiry, resend, wrong password, logged in as another account, posted email/role ignored, escaping). Regression suites pass: ScopeGuard 131, access audit 96, admin 58, pagination 74, profile 45, dashboard 33, progress updates 36.
 - **Open:** the manual **Link Portal Login** dropdown still lists every client account to every freelancer; it can go now that invites exist.
+
+## Phase 35: MCP Dynamic Form Generator (2026-12-08, branch `mcp`)
+
+- **Goal:** let an AI assistant (Claude Desktop, Claude Code) create client onboarding forms and project surveys inside Syncora without getting around logins or permissions.
+- **MCP server** (`mcp/server.php`): a plain PHP stdio JSON-RPC server with no packages, started by the assistant on the user's machine. It has four tools:
+  - `create_form_template` (freelancer/admin) always saves a **draft**.
+  - `list_form_templates`.
+  - `get_form_template`.
+  - `submit_form_response` (client only).
+  - No tool can publish. The freelancer reviews and publishes on the web page.
+- **Login:** a personal MCP token is created on the Profile page. It is shown once, only its SHA-256 hash is stored, and it can be revoked. The token's user is loaded again on every tool call, so revoking it or suspending the account works at once. The tools listed depend on the user's role. Each tool uses the same model rules as the web pages.
+- **Forms:**
+  - Field types: text, email, number, dropdown, checkbox and textarea, up to 50 fields. The definition and the answers are checked on the server (`FormSchema`).
+  - Published forms are visible to all of the freelancer's linked clients. Each client can answer once, and the freelancer is notified.
+  - The new **Forms** page lets the freelancer preview, publish, archive, delete, view responses and export them to CSV (with the formula guard).
+- **Database:** migration `2026_12_09_mcp_forms.sql` adds `users.mcp_token_hash` (unique) and makes `(form_template_id, client_id)` unique on `form_submissions`.
+- **Testing:**
+  - New suites: field rules 36 checks, web pages 47 checks, MCP over stdio 41 checks. The MCP suite covers the protocol errors, bad tokens, role filtering, reading other users' forms, drafts, a second answer, suspension, revocation, and that stdout carries only JSON.
+  - Regression suites pass: ScopeGuard 131, access audit 96, admin 58, pagination 74, profile 45, invite 45, dashboard 33, progress updates 36.
+- **Not built:** a manual drag-and-drop form builder. Forms come from the AI and are edited by asking it for a new draft.
+- **Known limit:** if MySQL is down, `Database::connect` prints its HTML error to stdout and the assistant sees a broken reply instead of a clean error.
