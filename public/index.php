@@ -41,6 +41,7 @@ require ROOT . '/app/controllers/FileController.php';
 require ROOT . '/app/controllers/ReportController.php';
 require ROOT . '/app/controllers/ProfileController.php';
 require ROOT . '/app/controllers/AdminController.php';
+require ROOT . '/app/controllers/FormController.php';
 
 // Start session once for all requests
 Auth::start();

@@ -39,6 +39,14 @@ return [
     ['POST', '/profile',              'ProfileController', 'update'],
     ['POST', '/profile/password',     'ProfileController', 'changePassword'],
 
+    // Dynamic forms (created by an AI assistant through mcp/server.php)
+    ['GET',  '/forms',                'FormController', 'index'],
+    ['GET',  '/forms/view',           'FormController', 'view'],
+    ['POST', '/forms/status',         'FormController', 'status'],
+    ['POST', '/forms/delete',         'FormController', 'delete'],
+    ['POST', '/forms/submit',         'FormController', 'submit'],
+    ['GET',  '/forms/export',         'FormController', 'export'],
+
     // ── Clients ───────────────────────────────────────────────────────────────
     ['GET',  '/clients',            'ClientController', 'index'],
     ['GET',  '/clients/create',     'ClientController', 'create'],
