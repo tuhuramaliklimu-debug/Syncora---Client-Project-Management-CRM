@@ -823,3 +823,21 @@ phase 1 : Authentication
   - Regression suites pass: ScopeGuard 131, access audit 96, admin 58, pagination 74, profile 45, invite 45, dashboard 33, progress updates 36.
 - **Not built:** a manual drag-and-drop form builder. Forms come from the AI and are edited by asking it for a new draft.
 - **Known limit:** if MySQL is down, `Database::connect` prints its HTML error to stdout and the assistant sees a broken reply instead of a clean error.
+
+## Phase 36: JSON API (2026-12-09, branch `main`)
+
+- **Goal:** the REST endpoints listed in PRD §9, for Fetch calls from the app's own pages.
+- **Endpoints** (`app/controllers/ApiController.php`):
+  - `GET /api/clients` and `POST /api/clients` (freelancer/admin).
+  - `GET /api/projects` (clients see only their linked projects).
+  - `GET /api/tasks`, `POST /api/tasks`, `PATCH /api/tasks/{id}` (only the fields sent change) and `DELETE /api/tasks/{id}` (freelancer/admin; clients can only read).
+  - `POST /api/scope-requests` (client only; attachments still go through the web form).
+  - Lists take the same filters as the pages plus `page`, and return `{data, meta: {page, pages, per_page, total}}`. Errors return `{error, errors}` with 400, 401, 403, 404, 405 or 422.
+- **Security:**
+  - Uses the session login, and each request reloads the user, so a suspended account gets 401 at once.
+  - Writes need the CSRF token in an `X-CSRF-Token` header. Logged-in pages expose it as `data-csrf` on the topbar.
+  - Every read and write goes through the existing models, so ownership is checked in the same SQL as the web pages.
+  - The task `project_id` and `assigned_to` must be ones the user may use.
+  - `client_user_id` is not accepted (portal logins are linked by invite), and invite tokens are never returned.
+  - ScopeGuard reuses `ScopeGuardController::validateRequest`.
+- **Testing:** live HTTP suite, 41 checks: CSRF, role and ownership denials, PATCH keeping unsent fields, progress recalculation, 404/405 JSON, bad JSON, suspension, and that the test data is deleted afterwards.
