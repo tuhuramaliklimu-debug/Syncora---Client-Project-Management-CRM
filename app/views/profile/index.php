@@ -174,9 +174,12 @@ $invalid = fn(array $errors, string $key): string => isset($errors[$key]) ? 'is-
                         </p>
 
                         <?php if ($mcpToken): ?>
-                            <label class="form-label" for="mcpToken">Your new token (shown once)</label>
-                            <input id="mcpToken" type="text" class="form-input" readonly value="<?= htmlspecialchars($mcpToken) ?>" onclick="this.select()">
-                            <span class="pf-hint">Treat it like a password. Creating a new token replaces this one.</span>
+                            <div id="mcpNew">
+                                <label class="form-label" for="mcpToken">Your new token (shown once)</label>
+                                <input id="mcpToken" type="text" class="form-input" readonly value="<?= htmlspecialchars($mcpToken) ?>" onclick="this.select()">
+                                <span class="pf-hint">Treat it like a password. It is hidden as soon as you copy it here or below.</span>
+                                <button type="button" class="btn-secondary" id="mcpHide" style="margin-top:0.5rem;"><i class="bi bi-eye-slash"></i> <span>Hide token</span></button>
+                            </div>
                         <?php endif; ?>
 
                         <label class="form-label" style="margin-top:1rem;" for="mcpDesktop">Claude Desktop: add to <code>claude_desktop_config.json</code></label>
@@ -210,6 +213,22 @@ $invalid = fn(array $errors, string $key): string => isset($errors[$key]) ? 'is-
 
 <script>
 function toggleSidebar() { document.getElementById('appSidebar').classList.toggle('open'); }
+
+// New MCP token: hide it everywhere once copied (each field holds the whole token) or on "Hide token".
+(function () {
+    const box = document.getElementById('mcpNew');
+    if (!box) return;
+    const token  = document.getElementById('mcpToken').value;
+    const fields = ['mcpToken', 'mcpDesktop', 'mcpCli'].map(id => document.getElementById(id));
+    function hide() {
+        // defaultValue too, so the token also leaves the markup (value attribute / textarea text).
+        fields.forEach(f => { f.defaultValue = f.value = f.value.split(token).join('PASTE-YOUR-TOKEN-HERE'); });
+        box.innerHTML = '<p class="pf-hint"><i class="bi bi-eye-slash"></i> Token hidden. It still works; if you lost it, create a new one.</p>';
+    }
+    // setTimeout: let the browser finish copying the selected text before it changes.
+    fields.forEach(f => f.addEventListener('copy', () => setTimeout(hide, 0), { once: true }));
+    document.getElementById('mcpHide').addEventListener('click', hide);
+})();
 </script>
 </body>
 </html>
