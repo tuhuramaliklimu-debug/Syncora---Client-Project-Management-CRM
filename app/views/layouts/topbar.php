@@ -18,7 +18,7 @@ if (Auth::check() && class_exists('Notification')) {
 $notifBase   = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
 $notifReturn = trim(substr(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '', strlen($notifBase)), '/');
 ?>
-<header class="app-topbar">
+<header class="app-topbar" data-csrf="<?= htmlspecialchars(Auth::csrfToken()) ?>"><?php /* read by Fetch calls to /api/* (X-CSRF-Token header) */ ?>
     <div class="topbar-left">
         <button type="button" class="btn-sidebar-toggle" onclick="toggleSidebar()" aria-label="Toggle menu">
             <i class="bi bi-list"></i>

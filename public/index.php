@@ -42,6 +42,7 @@ require ROOT . '/app/controllers/ReportController.php';
 require ROOT . '/app/controllers/ProfileController.php';
 require ROOT . '/app/controllers/AdminController.php';
 require ROOT . '/app/controllers/FormController.php';
+require ROOT . '/app/controllers/ApiController.php';
 
 // Start session once for all requests
 Auth::start();
@@ -81,4 +82,15 @@ foreach ($routes as [$routeMethod, $routeUri, $controllerClass, $action]) {
 
 // ── 4. No route matched → 404 ─────────────────────────────────────────────────
 http_response_code(404);
+if (str_starts_with($uri, '/api/')) {
+    // API callers get JSON; 405 when the path exists but not for this method.
+    $known = array_filter($routes, fn($r) => preg_match('#^' . preg_replace('#\{[a-zA-Z0-9_]+\}#', '[^/]+', $r[1]) . '$#', $uri));
+    if ($known) {
+        http_response_code(405);
+        header('Allow: ' . implode(', ', array_unique(array_column($known, 0))));
+    }
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['error' => $known ? 'Method not allowed.' : 'Not found.']);
+    exit;
+}
 require ROOT . '/app/views/errors/404.php';

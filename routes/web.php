@@ -168,4 +168,14 @@ return [
     ['POST', '/admin/users/status', 'AdminController', 'status'],
     ['POST', '/admin/users/role',   'AdminController', 'role'],
 
+    // ── JSON API (PRD §9): session login, X-CSRF-Token header on writes ───────
+    ['GET',    '/api/clients',        'ApiController', 'clients'],
+    ['POST',   '/api/clients',        'ApiController', 'createClient'],
+    ['GET',    '/api/projects',       'ApiController', 'projects'],
+    ['GET',    '/api/tasks',          'ApiController', 'tasks'],
+    ['POST',   '/api/tasks',          'ApiController', 'createTask'],
+    ['PATCH',  '/api/tasks/{id}',     'ApiController', 'updateTask'],
+    ['DELETE', '/api/tasks/{id}',     'ApiController', 'deleteTask'],
+    ['POST',   '/api/scope-requests', 'ApiController', 'createScopeRequest'],
+
 ];

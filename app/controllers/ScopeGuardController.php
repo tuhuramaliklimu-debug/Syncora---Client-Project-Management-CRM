@@ -401,7 +401,8 @@ class ScopeGuardController {
         }
     }
 
-    private function validateRequest(string $title, string $description, string $reason): array {
+    /** Also used by ApiController (POST /api/scope-requests). */
+    public static function validateRequest(string $title, string $description, string $reason): array {
         $errors = [];
         if ($title === '') {
             $errors['title'] = 'Please give the change request a title.';
