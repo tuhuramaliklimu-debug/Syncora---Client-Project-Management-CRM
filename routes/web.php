@@ -145,6 +145,12 @@ return [
     ['POST', '/invoices/payment',        'InvoiceController', 'recordPayment'],
     ['POST', '/invoices/payment/delete', 'InvoiceController', 'deletePayment'],
     ['POST', '/invoices/remind',         'InvoiceController', 'remind'],
+    // Client payment updates (bKash / Nagad / Rocket): client reports, freelancer confirms or rejects
+    ['POST', '/invoices/payment-update',          'InvoiceController', 'submitPaymentUpdate'],
+    ['POST', '/invoices/payment-update/cancel',   'InvoiceController', 'cancelPaymentUpdate'],
+    ['POST', '/invoices/payment-update/confirm',  'InvoiceController', 'confirmPaymentUpdate'],
+    ['POST', '/invoices/payment-update/reject',   'InvoiceController', 'rejectPaymentUpdate'],
+    ['GET',  '/invoices/payment-update/receipt',  'InvoiceController', 'paymentReceipt'],
     // Short link used by the client profile page — keep after the fixed paths above
     ['GET',  '/invoices/{id}',           'InvoiceController', 'view'],
 
