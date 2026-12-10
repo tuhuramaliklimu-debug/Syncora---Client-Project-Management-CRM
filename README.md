@@ -6,11 +6,6 @@
 
 ---
 
-## Live Demo
-
-View the live project here: [Syncora](syncora-client-project-management-crm-production.up.railway.app)
-
-
 ## Key Features & Modules
 
 | Module | Description | Entrypoints |
