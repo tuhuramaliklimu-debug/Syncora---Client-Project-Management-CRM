@@ -255,7 +255,43 @@ Tokens are stored as SHA-256 hashes (`users.mcp_token_hash`), and every tool cal
 
 ---
 
-## Deployment Notes
+## Deployment (how Syncora is deployed on Railway)
 
-Because Syncora is a stateful **PHP + MySQL** app with local file uploads (`storage/`):
-- **Recommended hosts:** Railway (Docker / PHP+Apache), Render (PHP/Apache Docker), Fly.io, or cPanel/VPS PHP hosting with MySQL 8 / MariaDB and `public/` set as the web root.
+The live site runs on **[Railway](https://railway.app)** as two services in one project: the **web app** (built from this repo's `Dockerfile`) and a **MySQL** database.
+
+### How the container is built (`Dockerfile`)
+1. Starts from the official **`php:8.2-apache`** image.
+2. Installs the PHP extensions `pdo_mysql`, `mysqli` and `zip`, and turns on Apache `mod_rewrite` for clean URLs.
+3. Copies in **Composer** and runs `composer install --no-dev` (Guzzle and the Anthropic SDK).
+4. Creates `storage/uploads` and `storage/logs` and lets Apache (`www-data`) write to them.
+5. Points Apache's web root at **`public/`**, so only `public/index.php` and the assets can be reached from the web, and allows `.htaccess`.
+6. Starts with **`docker-start.sh`**, which makes Apache listen on the **`PORT`** Railway gives the container (8080 if none is given).
+
+`.dockerignore` keeps `.env`, `vendor/`, uploads, logs and the local Railway helper scripts out of the image.
+
+### Steps I followed
+1. **Pushed the code to GitHub** (`main` branch).
+2. **Created a Railway project → Deploy from GitHub repo.** Railway found the `Dockerfile` and built the image.
+3. **Added a MySQL database** to the same project (**+ New → Database → MySQL**).
+4. **Set the environment variables** in the web service's **Variables** tab. The app reads them with `getenv()`, and they take priority over `.env`:
+
+   | Variable | Value |
+   |---|---|
+   | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | The MySQL service's connection details (its `MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD`) |
+   | `APP_URL` | The public Railway URL |
+   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | For "Continue with Google" |
+   | `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` | For ScopeGuard "Draft with AI" (optional) |
+   | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION`, `MAIL_FROM`, `MAIL_FROM_NAME` | For invoice reminder and invite emails (optional) |
+
+5. **Created the database tables.** I imported `database/syncora.sql`, then each file in `database/migrations/` in date order. I did this from my own computer through the MySQL service's **public TCP proxy** with a local helper script (kept out of Git and the Docker image because it holds the password).
+6. **Generated a public domain** (**Settings → Networking → Generate Domain**) and set `APP_URL` to it.
+7. **Set up Google login:** added `https://<railway-domain>/auth/google/callback` as an authorised redirect URI in Google Cloud Console.
+8. **Auto-deploy:** every push to `main` makes Railway rebuild and redeploy the app. If a push is not picked up, use **Deploy Latest Commit** from the command palette (Ctrl+K).
+
+### Updating the live site
+- **Code changes:** push to `main`; Railway redeploys by itself.
+- **Database changes:** run the new file from `database/migrations/` on the Railway database **before** pushing code that needs it. Otherwise the pages that use the new table fail until the migration runs.
+
+### Notes
+- Uploaded files are saved in `storage/uploads` inside the container. Attach a **Railway Volume** at `/var/www/html/storage/uploads` so uploads survive redeploys.
+- Other hosts that run Docker or PHP + MySQL (Render, Fly.io, a VPS or cPanel with `public/` as the web root) work the same way.
