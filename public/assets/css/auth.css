@@ -13,23 +13,116 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* ── Background: golden sky + shimmering pastel waves ──
+   html holds the base gradient; body::before draws three wave layers that drift
+   at different speeds (depth), body::after adds twinkling sparkles. */
+html {
+    min-height: 100%;
+    background:
+        radial-gradient(ellipse 70% 45% at 78% 8%, rgba(255, 255, 255, .85) 0%, rgba(255, 255, 255, 0) 70%),
+        radial-gradient(ellipse 60% 40% at 15% 30%, rgba(255, 214, 140, .55) 0%, rgba(255, 214, 140, 0) 70%),
+        linear-gradient(172deg, #FFF4C8 0%, #FFE7A6 28%, #FFD9B0 52%, #F3DDEB 74%, #D4E6F6 100%);
+    background-attachment: fixed;
+}
+
 body {
     font-family: 'Inter', sans-serif;
-    background: var(--cream);
+    background: transparent;
     min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 1.5rem 1rem;
 }
 
-/* ── Card ─────────────────────────── */
+body::before,
+body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+}
+
+/* Each wave tile is 1600px wide and starts/ends at the same height and slope, so it repeats seamlessly. */
+body::before {
+    background-image:
+        /* back wave: lilac/blue, high up and faint */
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='320' viewBox='0 0 1600 320'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23C9B8F0' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%23B8D4F2' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 80C200 20 600 20 800 80C1000 140 1400 140 1600 80V320H0Z' fill='url(%23a)'/%3E%3Cpath d='M0 80C200 20 600 20 800 80C1000 140 1400 140 1600 80' fill='none' stroke='%23FFFFFF' stroke-opacity='.7' stroke-width='2'/%3E%3C/svg%3E"),
+        /* middle wave: gold/peach with a bright crest */
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='320' viewBox='0 0 1600 320'%3E%3Cdefs%3E%3ClinearGradient id='b' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23FFD27A' stop-opacity='.75'/%3E%3Cstop offset='.6' stop-color='%23FFB8A0' stop-opacity='.35'/%3E%3Cstop offset='1' stop-color='%23FFB8A0' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 100C250 40 550 40 800 100C1050 160 1350 160 1600 100V320H0Z' fill='url(%23b)'/%3E%3Cfilter id='g' x='-5%25' y='-50%25' width='110%25' height='200%25'%3E%3CfeGaussianBlur stdDeviation='6'/%3E%3C/filter%3E%3Cpath d='M0 100C250 40 550 40 800 100C1050 160 1350 160 1600 100' fill='none' stroke='%23FFE08A' stroke-width='14' stroke-opacity='.7' filter='url(%23g)'/%3E%3Cpath d='M0 100C250 40 550 40 800 100C1050 160 1350 160 1600 100' fill='none' stroke='%23FFF8E0' stroke-width='3'/%3E%3C/svg%3E"),
+        /* front wave: sky blue, lowest and strongest */
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='320' viewBox='0 0 1600 320'%3E%3Cdefs%3E%3ClinearGradient id='c' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2392C3EE' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%23B3CCF0' stop-opacity='.7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 90C200 30 600 30 800 90C1000 150 1400 150 1600 90V320H0Z' fill='url(%23c)'/%3E%3Cpath d='M0 90C200 30 600 30 800 90C1000 150 1400 150 1600 90' fill='none' stroke='%23FFFFFF' stroke-opacity='.85' stroke-width='2.5'/%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+    background-size: 1600px 320px, 1600px 320px, 1600px 320px;
+    background-position: 0 58%, 0 82%, 0 106%;
+    animation: auth-waves 90s linear infinite;
+}
+
+/* Sparkles: glowing dots scattered inside two large, mismatched tiles so no grid shows. */
+body::after {
+    background-image:
+        radial-gradient(circle at 12% 18%, #fff 0 1.5px, rgba(255, 228, 140, .6) 3px, transparent 7px),
+        radial-gradient(circle at 63% 9%,  #fff 0 1px,   rgba(255, 228, 140, .5) 2px, transparent 5px),
+        radial-gradient(circle at 81% 46%, #fff 0 2px,   rgba(255, 220, 120, .55) 4px, transparent 10px),
+        radial-gradient(circle at 34% 71%, #fff 0 1px,   rgba(255, 236, 170, .5) 2.5px, transparent 6px),
+        radial-gradient(circle at 92% 88%, #fff 0 1.5px, rgba(255, 228, 140, .5) 3px, transparent 7px),
+        radial-gradient(circle at 47% 38%, #fff 0 1px,   transparent 3.5px),
+        radial-gradient(circle at 22% 54%, #fff 0 1px,   rgba(255, 236, 170, .45) 2px, transparent 5px),
+        radial-gradient(circle at 71% 77%, #fff 0 2px,   rgba(255, 220, 120, .5) 4px, transparent 9px),
+        radial-gradient(circle at 5% 93%,  #fff 0 1px,   transparent 3px);
+    background-size:
+        520px 430px, 520px 430px, 520px 430px, 520px 430px, 520px 430px,
+        370px 610px, 370px 610px, 370px 610px, 370px 610px;
+    animation: auth-twinkle 4.5s ease-in-out infinite alternate;
+}
+
+@keyframes auth-waves {
+    from { background-position: 0 58%, 0 82%, 0 106%; }
+    to   { background-position: 1600px 58%, -1600px 82%, 3200px 106%; }
+}
+
+@keyframes auth-twinkle {
+    from { opacity: .45; }
+    to   { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body::before, body::after { animation: none; }
+}
+
+/* ── Card (raised, slightly glassy) ── */
 .auth-card {
-    background: #fff;
+    position: relative;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .97) 0%, rgba(255, 253, 246, .94) 100%);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, .8);
     border-radius: 16px;
-    box-shadow: 0 4px 24px rgba(0,0,0,.08);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 1),          /* top highlight edge */
+        0 1px 2px rgba(120, 85, 20, .06),
+        0 8px 16px -4px rgba(120, 85, 20, .10),
+        0 24px 48px -12px rgba(120, 85, 20, .22),
+        0 40px 80px -30px rgba(90, 110, 170, .30);      /* cool shadow cast onto the waves */
     padding: 2.5rem 2rem;
     width: 100%;
     max-width: 420px;
+    transition: transform .35s ease, box-shadow .35s ease;
+}
+
+.auth-card:hover {
+    transform: translateY(-3px);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 1),
+        0 2px 4px rgba(120, 85, 20, .06),
+        0 12px 22px -4px rgba(120, 85, 20, .12),
+        0 32px 60px -12px rgba(120, 85, 20, .26),
+        0 50px 90px -30px rgba(90, 110, 170, .34);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-card, .auth-card:hover { transition: none; transform: none; }
 }
 
 .auth-logo {
@@ -140,7 +233,7 @@ body {
 
 /* ── Button ───────────────────────── */
 .btn-primary {
-    background: var(--blue);
+    background: linear-gradient(180deg, #8DB6DE 0%, var(--blue) 55%, #6E9CCB 100%);
     color: #fff;
     border: none;
     border-radius: 8px;
@@ -149,10 +242,23 @@ body {
     font-size: .95rem;
     font-weight: 600;
     cursor: pointer;
-    transition: background .2s;
+    text-shadow: 0 1px 0 rgba(40, 70, 110, .25);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .45),   /* glossy top */
+        0 3px 0 #5F8DBB,                         /* raised edge */
+        0 6px 14px -4px rgba(60, 100, 150, .45);
+    transition: transform .12s ease, box-shadow .12s ease, filter .2s;
 }
 
-.btn-primary:hover { background: #6a97c2; }
+.btn-primary:hover { filter: brightness(1.04); }
+
+.btn-primary:active {
+    transform: translateY(2px);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .35),
+        0 1px 0 #5F8DBB,
+        0 3px 8px -4px rgba(60, 100, 150, .45);
+}
 
 /* ── Social Divider ───────────────── */
 .auth-divider {
