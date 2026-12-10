@@ -1,5 +1,7 @@
 # Syncora — Client & Project Management CRM
 
+**Live Website:** https://syncora-client-project-management-crm-production.up.railway.app/
+
 **Syncora** is a full-stack **PHP 8.1+ & MySQL** Client & Project Management CRM built with a custom lightweight MVC architecture (no monolithic framework). It unifies client onboarding, sales leads, project delivery, milestone roadmaps, task boards, formal change-request governance (**ScopeGuard**), invoicing & payments, file sharing, analytics reporting, and an **MCP (Model Context Protocol)** server for AI-assisted dynamic form generation.
 
 ---
@@ -150,5 +152,4 @@ Tokens are stored as SHA-256 hashes (`users.mcp_token_hash`), and every tool cal
 ## Deployment Notes
 
 Because Syncora is a stateful **PHP + MySQL** app with local file uploads (`storage/`):
-- **Recommended hosts:** Railway, Render (PHP/Apache Docker), Fly.io, or cPanel/VPS PHP hosting with MySQL 8 / MariaDB and `public/` set as the web root.
-- **Note on Vercel:** Vercel does not execute PHP natively without a custom serverless PHP runtime and cloud MySQL database, and serverless filesystems do not persist `storage/` uploads or file-based PHP sessions.
+- **Recommended hosts:** Railway (Docker / PHP+Apache), Render (PHP/Apache Docker), Fly.io, or cPanel/VPS PHP hosting with MySQL 8 / MariaDB and `public/` set as the web root.
