@@ -841,3 +841,18 @@ phase 1 : Authentication
   - `client_user_id` is not accepted (portal logins are linked by invite), and invite tokens are never returned.
   - ScopeGuard reuses `ScopeGuardController::validateRequest`.
 - **Testing:** live HTTP suite, 41 checks: CSRF, role and ownership denials, PATCH keeping unsent fields, progress recalculation, 404/405 JSON, bad JSON, suspension, and that the test data is deleted afterwards.
+
+## Phase 37: Client Payment Updates (2026-12-10, branch `main`)
+- **Goal:** let a client report a mobile-wallet payment on an invoice, and let the freelancer confirm or reject it.
+- **Flow:**
+  - The client fills in "Report a Payment" on the invoice: bKash, Nagad or Rocket; amount; date; TrxID; and optionally the sender number, a receipt (PNG, JPEG, WebP or PDF, up to 5 MB) and a note.
+  - The report is pending and does not change the balance. Pending amounts are counted against what is left, so reports cannot add up to more than the balance.
+  - The freelancer is notified. Confirming inserts a real payment (reference = TrxID) inside the same locked transaction as manual payments. Rejecting needs a reason. Either way the client is notified.
+  - The client can withdraw a pending report.
+- **Data:** new `payment_updates` table (`database/migrations/2026_12_10_payment_updates.sql`, also in `database/syncora.sql`).
+- **Rules:**
+  - A TrxID cannot be reused while a report with it is pending or confirmed, or once a payment carries it. A rejected TrxID may be reported again.
+  - Sender numbers are normalised to `01XXXXXXXXX`.
+  - Receipts are checked by real MIME type and served only to the invoice's client and its owner.
+  - An invoice with pending reports cannot be deleted. Deleting an invoice removes its receipt files.
+- **Testing:** live HTTP suite, 56 checks: validation, role and ownership denials, CSRF, receipt access, withdraw, confirm, reject, re-reporting, the over-balance race, the delete guard, HTML escaping and cleanup.
