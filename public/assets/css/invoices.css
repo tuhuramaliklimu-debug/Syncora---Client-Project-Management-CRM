@@ -562,3 +562,95 @@
     .inv-document { border: 0; box-shadow: none; padding: 0; }
     .inv-badge, .inv-doc-totals .inv-balance, .inv-doc-table th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* ── Client payment updates (bKash / Nagad / Rocket) ─────────────────────────── */
+.inv-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .02em; }
+
+.inv-alert-review {
+    margin: 0;
+    background: #FFF8E6;
+    color: #7A5A06;
+    border: 1px solid #F5D98B;
+    border-left: 5px solid #E9B949;
+    border-radius: 12px;
+    text-decoration: none;
+}
+.inv-alert-review:hover { background: #FFF2CF; }
+.inv-alert-review > .bi { font-size: 1.1rem; }
+
+.inv-report-intro, .inv-report-wait { margin: 0 0 1rem; font-size: .84rem; line-height: 1.5; }
+.inv-report-wait { display: flex; gap: .5rem; align-items: flex-start; }
+
+.inv-method-group { border: 0; padding: 0; margin: 0 0 1rem; min-width: 0; }
+.inv-method-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.inv-method { position: relative; cursor: pointer; }
+.inv-method input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.inv-method span {
+    display: flex; align-items: center; justify-content: center;
+    padding: .55rem .4rem;
+    border: 1.5px solid var(--color-border);
+    border-radius: 10px;
+    font-weight: 600; font-size: .86rem;
+    color: #475569; background: #fff;
+    transition: border-color .15s, background .15s, color .15s, box-shadow .15s;
+}
+.inv-method input:focus-visible + span { box-shadow: 0 0 0 3px rgba(127, 171, 214, .45); }
+.inv-method-bkash  input:checked + span { border-color: #E2136E; background: #FDECF4; color: #B30F57; }
+.inv-method-nagad  input:checked + span { border-color: #F6921E; background: #FEF3E6; color: #B4620A; }
+.inv-method-rocket input:checked + span { border-color: #8C3494; background: #F5EAF6; color: #6E2875; }
+
+.inv-count-pill {
+    display: inline-block; margin-left: .5rem; padding: .1rem .55rem;
+    border-radius: 999px; background: #FFF2CF; color: #7A5A06;
+    font-size: .72rem; font-weight: 700; vertical-align: middle;
+}
+
+.inv-update-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .85rem; }
+.inv-update {
+    display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 1rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--color-border);
+    border-left: 4px solid #CBD5E1;
+    border-radius: 12px;
+    background: #fff;
+}
+.inv-update-pending   { border-left-color: #E9B949; background: #FFFDF6; }
+.inv-update-confirmed { border-left-color: #47B881; }
+.inv-update-rejected  { border-left-color: #E5736D; }
+.inv-update:not(.inv-update-pending) { grid-template-columns: minmax(0, 1fr); }
+
+.inv-update-top { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-bottom: .5rem; }
+.inv-update-amount { font-size: 1.1rem; color: #1E293B; }
+.inv-method-tag { padding: .12rem .55rem; border-radius: 6px; font-size: .74rem; font-weight: 700; background: #F1F5F9; color: #475569; }
+.inv-method-tag.inv-method-bkash  { background: #FDECF4; color: #B30F57; }
+.inv-method-tag.inv-method-nagad  { background: #FEF3E6; color: #B4620A; }
+.inv-method-tag.inv-method-rocket { background: #F5EAF6; color: #6E2875; }
+
+.inv-update-status { margin-left: auto; padding: .15rem .6rem; border-radius: 999px; font-size: .74rem; font-weight: 600; border: 1px solid transparent; }
+.inv-update-status-pending   { background: #FFF8E6; color: #7A5A06; border-color: #F5D98B; }
+.inv-update-status-confirmed { background: var(--color-success-bg); color: #2E8A5E; border-color: #B7E4CD; }
+.inv-update-status-rejected  { background: var(--color-danger-bg); color: #B33A35; border-color: #F3C4C2; }
+
+.inv-update-facts { display: flex; flex-wrap: wrap; gap: .35rem 1.4rem; margin: 0; font-size: .82rem; }
+.inv-update-facts div { display: flex; gap: .35rem; }
+.inv-update-facts dt { color: var(--color-muted); font-weight: 500; }
+.inv-update-facts dd { margin: 0; color: #334155; }
+
+.inv-update-note { margin: .55rem 0 0; font-size: .84rem; color: #475569; background: #F8FAFC; border-radius: 8px; padding: .5rem .7rem; }
+.inv-update-receipt { display: inline-flex; align-items: center; gap: .3rem; margin-top: .55rem; font-size: .82rem; font-weight: 600; color: var(--color-primary); text-decoration: none; }
+.inv-update-receipt:hover { text-decoration: underline; }
+.inv-update-review { margin: .6rem 0 0; font-size: .82rem; display: flex; gap: .4rem; align-items: flex-start; }
+.inv-update-review-confirmed { color: #2E5E45; }
+.inv-update-review-rejected  { color: #8E2F2B; }
+
+.inv-update-actions { display: flex; flex-direction: column; gap: .5rem; align-self: start; }
+.inv-update-actions form { margin: 0; }
+.inv-reject summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: .4rem; }
+.inv-reject summary::-webkit-details-marker { display: none; }
+.inv-reject[open] summary { margin-bottom: .5rem; }
+.inv-reject-form { display: flex; flex-direction: column; gap: .45rem; }
+
+@media (max-width: 760px) {
+    .inv-update { grid-template-columns: minmax(0, 1fr); }
+    .inv-update-status { margin-left: 0; }
+}
