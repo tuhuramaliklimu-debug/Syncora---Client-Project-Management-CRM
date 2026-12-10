@@ -76,16 +76,30 @@ $notifReturn = trim(substr(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH
             <span class="role-pill"><?= $role ?></span>
         <?php endif; ?>
 
-        <span class="text-muted d-none d-md-inline" style="font-size:0.82rem; color:var(--color-muted);">
+        <span class="topbar-date" style="font-size:0.82rem; color:var(--color-muted);">
             <?= date('D, M j, Y') ?>
         </span>
 
         <?php if ($role !== 'client'): ?>
-        <a href="<?= Auth::base('projects/create') ?>" class="btn-action-primary">
+        <a href="<?= Auth::base('projects/create') ?>" class="btn-action-primary" title="New Project">
             <i class="bi bi-plus-lg"></i>
-            <span>New Project</span>
+            <span class="topbar-cta-label">New Project</span>
         </a>
         <?php endif; ?>
     </div>
 </header>
+<script>
+if (typeof window.toggleSidebar !== 'function') {
+    window.toggleSidebar = function () {
+        var sb = document.getElementById('appSidebar');
+        if (sb) sb.classList.toggle('open');
+    };
+}
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+        var sb = document.getElementById('appSidebar');
+        if (sb) sb.classList.remove('open');
+    }
+});
+</script>
 
