@@ -9,6 +9,7 @@ require_once __DIR__ . '/../models/Invoice.php';
 require_once __DIR__ . '/../helpers/Auth.php';
 require_once __DIR__ . '/../helpers/Money.php';
 require_once __DIR__ . '/../helpers/JsonResponder.php';
+require_once __DIR__ . '/../helpers/FileUpload.php';
 
 class InvoiceController {
     use JsonResponder;
@@ -96,6 +97,9 @@ class InvoiceController {
         $payments  = $this->model->getPayments((int)$invoice['id']);
         $canManage = Auth::role() === 'freelancer' && (int)$invoice['freelancer_id'] === Auth::id();
         $lastReminder = $canManage ? $this->model->lastReminderAt((int)$invoice['id']) : null;
+        $isClient       = Invoice::isClientRole(Auth::role());
+        $paymentUpdates = $this->model->getPaymentUpdates((int)$invoice['id']);
+        $pendingCents   = $this->model->pendingUpdateCents((int)$invoice['id']);
 
         require __DIR__ . '/../views/invoices/view.php';
     }
@@ -194,6 +198,10 @@ class InvoiceController {
             $this->respond(false, 'This invoice has payments recorded. Remove the payments before deleting it.',
                 'invoices/view?id=' . (int)$invoice['id'], 409);
         }
+        if ($result === 'has_pending_updates') {
+            $this->respond(false, 'The client has reported a payment on this invoice. Confirm or reject it before deleting the invoice.',
+                'invoices/view?id=' . (int)$invoice['id'], 409);
+        }
         if ($result !== 'ok') {
             $this->deny('Invoice not found or access denied.', 404, 'invoices');
         }
@@ -284,7 +292,170 @@ class InvoiceController {
         $this->respond(true, 'Payment removed and balance recalculated.', 'invoices/view?id=' . $invoiceId);
     }
 
+    // ── Client payment updates ────────────────────────────────────────────────
+
+    /**
+     * POST /invoices/payment-update — the client reports a bKash / Nagad / Rocket payment
+     */
+    public function submitPaymentUpdate(): void {
+        $this->authorizeClient();
+        $this->requirePost('invoices');
+
+        $invoice = $this->findOrFail((int)($_POST['invoice_id'] ?? 0));
+        $back    = 'invoices/view?id=' . (int)$invoice['id'] . '#payment-updates';
+
+        $amount = filter_var(trim((string)($_POST['amount'] ?? '')), FILTER_VALIDATE_FLOAT);
+        $date   = trim((string)($_POST['payment_date'] ?? ''));
+        $method = (string)($_POST['payment_method'] ?? '');
+        $trx    = strtoupper(preg_replace('/\s+/', '', (string)($_POST['transaction_id'] ?? '')));
+        $sender = self::normalizeWallet((string)($_POST['sender_number'] ?? ''));
+        $note   = trim((string)($_POST['note'] ?? ''));
+
+        $error = match (true) {
+            $amount === false || !is_finite($amount) || $amount <= 0  => 'Enter the amount you paid (more than 0).',
+            round($amount, 2) != $amount                             => 'The amount can have at most 2 decimal places.',
+            !$this->isValidDate($date)                               => 'Enter the date you paid.',
+            $date > date('Y-m-d')                                    => 'The payment date cannot be in the future.',
+            !in_array($method, Invoice::CLIENT_PAYMENT_METHODS, true) => 'Choose bKash, Nagad or Rocket.',
+            !preg_match('/^[A-Z0-9]{6,30}$/', $trx)                  => 'Enter the transaction ID (TrxID) from your ' . ($method ?: 'payment') . ' message: 6–30 letters and digits.',
+            $sender === null                                         => 'The sender number must be a Bangladeshi mobile number like 01712345678.',
+            mb_strlen($note) > 1000                                  => 'The note must be 1000 characters or fewer.',
+            default                                                  => null,
+        };
+        if ($error !== null) {
+            $this->respond(false, $error, $back, 422);
+        }
+
+        // Receipt (optional): a screenshot or PDF of the payment confirmation.
+        $receipt = null;
+        try {
+            $receipt = FileUpload::store($_FILES['receipt'] ?? null, Invoice::RECEIPT_FOLDER);
+        } catch (InvalidArgumentException $e) {
+            $this->respond(false, 'Receipt: ' . $e->getMessage(), $back, 422);
+        }
+        if ($receipt !== null && !in_array($receipt['mime'], Invoice::RECEIPT_MIMES, true)) {
+            FileUpload::delete($receipt['path']);
+            $this->respond(false, 'The receipt must be an image (PNG, JPG, WEBP) or a PDF.', $back, 422);
+        }
+
+        try {
+            [$result, $extra] = $this->model->submitPaymentUpdate((int)$invoice['id'], Auth::id(), Money::toCents($amount), [
+                'payment_date'   => $date,
+                'payment_method' => $method,
+                'transaction_id' => $trx,
+                'sender_number'  => $sender,
+                'note'           => $note,
+                'receipt_path'   => $receipt['path'] ?? null,
+                'receipt_name'   => $receipt['original_name'] ?? null,
+                'receipt_mime'   => $receipt['mime'] ?? null,
+            ]);
+        } catch (Throwable $e) {
+            if ($receipt !== null) {
+                FileUpload::delete($receipt['path']);
+            }
+            throw $e;
+        }
+        if ($result !== 'ok' && $receipt !== null) {
+            FileUpload::delete($receipt['path']);
+        }
+
+        match ($result) {
+            'ok'           => $this->respond(true, 'Payment update sent. Your freelancer will check it and confirm it soon.', $back),
+            'already_paid' => $this->respond(false, 'This invoice is already fully paid.', $back, 409),
+            'exceeds'      => $this->respond(false, $extra > 0
+                                ? 'The amount is more than what is left to pay after your pending updates: ' . Money::format(Money::fromCents($extra)) . '.'
+                                : 'Your pending updates already cover the full balance. Wait for the freelancer to review them.', $back, 409),
+            'duplicate'    => $this->respond(false, "This $method transaction ID has already been reported or recorded.", $back, 409),
+            default        => $this->deny('Invoice not found or access denied.', 404, 'invoices'),
+        };
+    }
+
+    /**
+     * POST /invoices/payment-update/cancel — the client withdraws a pending update
+     */
+    public function cancelPaymentUpdate(): void {
+        $this->authorizeClient();
+        $this->requirePost('invoices');
+
+        $row = $this->model->cancelPaymentUpdate((int)($_POST['update_id'] ?? 0), Auth::id());
+        if ($row === null) {
+            $this->deny('This payment update cannot be withdrawn (it may already have been reviewed).', 404, 'invoices');
+        }
+        $this->respond(true, 'Payment update withdrawn.', 'invoices/view?id=' . (int)$row['invoice_id'] . '#payment-updates');
+    }
+
+    /**
+     * POST /invoices/payment-update/confirm — the freelancer confirms; it becomes a recorded payment
+     */
+    public function confirmPaymentUpdate(): void {
+        $this->authorizeManage();
+        $this->requirePost('invoices');
+
+        [$result, $invoiceId] = $this->model->confirmPaymentUpdate((int)($_POST['update_id'] ?? 0), Auth::id());
+        $back = 'invoices/view?id=' . $invoiceId . '#payment-updates';
+        match ($result) {
+            'ok'               => $this->respond(true, 'Payment confirmed and recorded. The client has been notified.', $back),
+            'already_reviewed' => $this->respond(false, 'This payment update has already been reviewed.', $back, 409),
+            'already_paid'     => $this->respond(false, 'This invoice is already fully paid. Reject the update instead.', $back, 409),
+            'exceeds'          => $this->respond(false, 'This amount is more than the outstanding balance. Reject it, or record the correct amount with Record Payment.', $back, 409),
+            default            => $this->deny('Payment update not found or access denied.', 404, 'invoices'),
+        };
+    }
+
+    /**
+     * POST /invoices/payment-update/reject — the freelancer rejects with a reason for the client
+     */
+    public function rejectPaymentUpdate(): void {
+        $this->authorizeManage();
+        $this->requirePost('invoices');
+
+        $reason = trim((string)($_POST['reason'] ?? ''));
+        $back   = 'invoices/view?id=' . (int)($_POST['invoice_id'] ?? 0) . '#payment-updates';
+        if (mb_strlen($reason) < 3 || mb_strlen($reason) > 500) {
+            $this->respond(false, 'Tell the client why (3–500 characters), e.g. "No payment with this TrxID in my bKash account."', $back, 422);
+        }
+
+        [$result, $invoiceId] = $this->model->rejectPaymentUpdate((int)($_POST['update_id'] ?? 0), Auth::id(), $reason);
+        $back = 'invoices/view?id=' . $invoiceId . '#payment-updates';
+        match ($result) {
+            'ok'               => $this->respond(true, 'Payment update rejected. The client has been told why.', $back),
+            'already_reviewed' => $this->respond(false, 'This payment update has already been reviewed.', $back, 409),
+            default            => $this->deny('Payment update not found or access denied.', 404, 'invoices'),
+        };
+    }
+
+    /**
+     * GET /invoices/payment-update/receipt?id= — the receipt file, for the invoice's client, freelancer or an admin
+     */
+    public function paymentReceipt(): void {
+        $this->requireLogin();
+        $update = $this->model->findPaymentUpdate((int)($_GET['id'] ?? 0), Auth::id(), Auth::role());
+        if (!$update || empty($update['receipt_path'])) {
+            $this->deny('Receipt not found or access denied.', 404, 'invoices');
+        }
+        FileUpload::send($update['receipt_path'], $update['receipt_name'], $update['receipt_mime'], true);
+    }
+
     // ── Guards & helpers ──────────────────────────────────────────────────────
+
+    private function authorizeClient(): void {
+        $this->requireLogin();
+        if (!Invoice::isClientRole(Auth::role())) {
+            $this->deny('Only the client can report a payment on an invoice.', 403, 'invoices');
+        }
+    }
+
+    /**
+     * Bangladeshi mobile wallet number: '' when not given, the 11-digit 01XXXXXXXXX form when valid, null when invalid.
+     */
+    private static function normalizeWallet(string $raw): ?string {
+        $digits = preg_replace('/[\s\-()]/', '', trim($raw));
+        if ($digits === '') {
+            return '';
+        }
+        $digits = preg_replace('/^(\+?88)/', '', $digits);
+        return preg_match('/^01[3-9]\d{8}$/', $digits) ? $digits : null;
+    }
 
     private function authorizeManage(): void {
         $this->requireLogin();
