@@ -127,4 +127,5 @@ $isActive = function (string $segment) use ($currentUri, $sidebarBase): string {
         </a>
     </div>
 </aside>
+<div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar()" aria-hidden="true"></div>
 
