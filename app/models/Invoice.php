@@ -8,6 +8,7 @@
 require_once __DIR__ . '/../config/Database.php';
 require_once __DIR__ . '/../helpers/Money.php';
 require_once __DIR__ . '/../helpers/Mailer.php';
+require_once __DIR__ . '/../helpers/FileUpload.php';
 require_once __DIR__ . '/Notification.php';
 
 class Invoice {
@@ -29,6 +30,15 @@ class Invoice {
     ];
 
     public const PAYMENT_METHODS = ['Bank Transfer', 'Cash', 'bKash', 'Nagad', 'Rocket', 'Card', 'Cheque', 'Other'];
+
+    /** Methods a client can report a payment with (a subset of PAYMENT_METHODS). */
+    public const CLIENT_PAYMENT_METHODS = ['bKash', 'Nagad', 'Rocket'];
+
+    /** Client payment receipts: folder under storage/uploads and accepted file types. */
+    public const RECEIPT_FOLDER = 'payment_receipts';
+    public const RECEIPT_MIMES  = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'];
+
+    public const UPDATE_STATUSES = ['pending' => 'Pending review', 'confirmed' => 'Confirmed', 'rejected' => 'Rejected'];
 
     public const PER_PAGE = 10;
 
@@ -396,14 +406,26 @@ class Invoice {
                 $this->db->rollBack();
                 return 'has_payments';
             }
+            if ($this->pendingUpdateCents($id) > 0) {
+                $this->db->rollBack();
+                return 'has_pending_updates';
+            }
 
-            $this->db->prepare("DELETE FROM invoices WHERE id = :id")->execute([':id' => $id]); // items cascade
+            // Rejected reports go with the invoice (FK cascade); their receipt files are removed after commit.
+            $files = $this->db->prepare("SELECT receipt_path FROM payment_updates WHERE invoice_id = :id AND receipt_path IS NOT NULL");
+            $files->execute([':id' => $id]);
+            $receipts = $files->fetchAll(PDO::FETCH_COLUMN);
+
+            $this->db->prepare("DELETE FROM invoices WHERE id = :id")->execute([':id' => $id]); // items + updates cascade
             $this->db->commit();
-            return 'ok';
         } catch (Throwable $e) {
             $this->db->rollBack();
             throw $e;
         }
+        foreach ($receipts as $path) {
+            FileUpload::delete($path);
+        }
+        return 'ok';
     }
 
     /**
@@ -432,23 +454,7 @@ class Invoice {
                 return 'exceeds';
             }
 
-            $this->db->prepare(
-                "INSERT INTO payments (invoice_id, amount, payment_date, payment_method, transaction_reference, notes, recorded_by)
-                 VALUES (:id, :amount, :date, :method, :ref, :notes, :uid)"
-            )->execute([
-                ':id'     => $id,
-                ':amount' => Money::fromCents($amountCents),
-                ':date'   => $data['payment_date'],
-                ':method' => $data['payment_method'],
-                ':ref'    => $data['reference'] !== '' ? $data['reference'] : null,
-                ':notes'  => $data['notes'] !== '' ? $data['notes'] : null,
-                ':uid'    => $userId,
-            ]);
-
-            $newPaid = $paid + $amountCents;
-            $status  = self::computeStatus($total, $newPaid, $invoice['due_date']);
-            $this->db->prepare("UPDATE invoices SET paid_amount = :paid, status = :status WHERE id = :id")
-                ->execute([':paid' => Money::fromCents($newPaid), ':status' => $status, ':id' => $id]);
+            [, $newPaid, $status] = $this->insertPayment($invoice, $amountCents, $data, $userId);
 
             if ($invoice['client_user_id']) {
                 $this->notifications->create((int)$invoice['client_user_id'], 'invoice_payment',
@@ -604,6 +610,313 @@ class Invoice {
         );
         $stmt->execute([$invoiceId]);
         return (bool)$stmt->fetchColumn();
+    }
+
+    // ── Client payment updates (bKash / Nagad / Rocket) ────────────────────────
+    //
+    // A client reports a payment; it changes nothing until the freelancer confirms it,
+    // which records a normal payment through insertPayment() under the same invoice lock.
+
+    /** All reports on an invoice, pending first. */
+    public function getPaymentUpdates(int $invoiceId): array {
+        $stmt = $this->db->prepare(
+            "SELECT pu.*, s.name AS submitted_by_name, r.name AS reviewed_by_name
+             FROM payment_updates pu
+             LEFT JOIN users s ON s.id = pu.submitted_by
+             LEFT JOIN users r ON r.id = pu.reviewed_by
+             WHERE pu.invoice_id = :id
+             ORDER BY (pu.status = 'pending') DESC, pu.created_at DESC, pu.id DESC"
+        );
+        $stmt->execute([':id' => $invoiceId]);
+        return $stmt->fetchAll();
+    }
+
+    /** Sum of reports still waiting for the freelancer, in cents. */
+    public function pendingUpdateCents(int $invoiceId): int {
+        $stmt = $this->db->prepare("SELECT COALESCE(SUM(amount), 0) FROM payment_updates WHERE invoice_id = :id AND status = 'pending'");
+        $stmt->execute([':id' => $invoiceId]);
+        return Money::toCents($stmt->fetchColumn());
+    }
+
+    /**
+     * One report the user may see (same role/ownership scope as the invoice), e.g. to open its receipt.
+     */
+    public function findPaymentUpdate(int $updateId, int $userId, string $role): ?array {
+        [$scopeWhere, $params] = $this->scopeCondition($userId, $role);
+        $params[':pid'] = $updateId;
+        $stmt = $this->db->prepare(
+            "SELECT pu.*, i.invoice_number
+             FROM payment_updates pu
+             JOIN invoices i ON i.id = pu.invoice_id
+             JOIN projects p ON p.id = i.project_id
+             JOIN clients c  ON c.id = i.client_id
+             WHERE pu.id = :pid AND $scopeWhere
+             LIMIT 1"
+        );
+        $stmt->execute($params);
+        return $stmt->fetch() ?: null;
+    }
+
+    /**
+     * The client reports a payment on their own invoice.
+     * The amount may not exceed the balance minus reports already pending; the same
+     * method + transaction ID cannot be reported twice (unless the earlier one was rejected).
+     * $data: payment_date, payment_method, transaction_id, sender_number, note, receipt_path|name|mime (nullable)
+     * @return array{0: string, 1: int}  ['ok', newId] | ['not_found'|'already_paid'|'duplicate', 0] | ['exceeds', availableCents]
+     */
+    public function submitPaymentUpdate(int $invoiceId, int $clientUserId, int $amountCents, array $data): array {
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT i.id, i.invoice_number, i.total_amount, i.paid_amount, p.user_id AS freelancer_id
+                 FROM invoices i
+                 JOIN projects p ON p.id = i.project_id
+                 JOIN clients c  ON c.id = i.client_id
+                 WHERE i.id = :id AND c.client_user_id = :uid
+                 FOR UPDATE"
+            );
+            $stmt->execute([':id' => $invoiceId, ':uid' => $clientUserId]);
+            $invoice = $stmt->fetch();
+            if (!$invoice) {
+                $this->db->rollBack();
+                return ['not_found', 0];
+            }
+
+            $balance   = Money::toCents($invoice['total_amount']) - Money::toCents($invoice['paid_amount']);
+            $available = $balance - $this->pendingUpdateCents($invoiceId);
+            if ($balance <= 0) {
+                $this->db->rollBack();
+                return ['already_paid', 0];
+            }
+            if ($amountCents > $available) {
+                $this->db->rollBack();
+                return ['exceeds', max(0, $available)];
+            }
+
+            $dup = $this->db->prepare(
+                "SELECT (SELECT COUNT(*) FROM payment_updates
+                         WHERE payment_method = :m1 AND transaction_id = :t1 AND status <> 'rejected')
+                      + (SELECT COUNT(*) FROM payments
+                         WHERE payment_method = :m2 AND transaction_reference = :t2)"
+            );
+            $dup->execute([':m1' => $data['payment_method'], ':t1' => $data['transaction_id'],
+                           ':m2' => $data['payment_method'], ':t2' => $data['transaction_id']]);
+            if ((int)$dup->fetchColumn() > 0) {
+                $this->db->rollBack();
+                return ['duplicate', 0];
+            }
+
+            $this->db->prepare(
+                "INSERT INTO payment_updates
+                    (invoice_id, submitted_by, amount, payment_date, payment_method, transaction_id, sender_number, note,
+                     receipt_path, receipt_name, receipt_mime)
+                 VALUES (:inv, :uid, :amount, :date, :method, :trx, :sender, :note, :rpath, :rname, :rmime)"
+            )->execute([
+                ':inv'    => $invoiceId,
+                ':uid'    => $clientUserId,
+                ':amount' => Money::fromCents($amountCents),
+                ':date'   => $data['payment_date'],
+                ':method' => $data['payment_method'],
+                ':trx'    => $data['transaction_id'],
+                ':sender' => $data['sender_number'] !== '' ? $data['sender_number'] : null,
+                ':note'   => $data['note'] !== '' ? $data['note'] : null,
+                ':rpath'  => $data['receipt_path'] ?? null,
+                ':rname'  => $data['receipt_name'] ?? null,
+                ':rmime'  => $data['receipt_mime'] ?? null,
+            ]);
+            $newId = (int)$this->db->lastInsertId();
+
+            $this->notifications->create((int)$invoice['freelancer_id'], 'payment_update',
+                "Payment reported for {$invoice['invoice_number']}",
+                sprintf('%s via %s (TrxID %s). Check your %s account, then confirm or reject it.',
+                    Money::format(Money::fromCents($amountCents)), $data['payment_method'], $data['transaction_id'], $data['payment_method']),
+                'invoices/view?id=' . $invoiceId . '#payment-updates', 'invoice', $invoiceId);
+
+            $this->db->commit();
+            return ['ok', $newId];
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * The client withdraws their own report while it is still pending.
+     * Returns the deleted row (for its invoice id and receipt file), or null.
+     */
+    public function cancelPaymentUpdate(int $updateId, int $clientUserId): ?array {
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT pu.id, pu.invoice_id, pu.receipt_path
+                 FROM payment_updates pu
+                 JOIN invoices i ON i.id = pu.invoice_id
+                 JOIN clients c  ON c.id = i.client_id
+                 WHERE pu.id = :id AND pu.submitted_by = :uid AND c.client_user_id = :uid2 AND pu.status = 'pending'
+                 FOR UPDATE"
+            );
+            $stmt->execute([':id' => $updateId, ':uid' => $clientUserId, ':uid2' => $clientUserId]);
+            $row = $stmt->fetch();
+            if (!$row) {
+                $this->db->rollBack();
+                return null;
+            }
+            $this->db->prepare("DELETE FROM payment_updates WHERE id = :id")->execute([':id' => $updateId]);
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+        if ($row['receipt_path']) {
+            FileUpload::delete($row['receipt_path']);
+        }
+        return $row;
+    }
+
+    /**
+     * The freelancer confirms a report: it becomes a normal payment and the balance/status update.
+     * @return array{0: string, 1: int}  [result, invoiceId]; result 'ok' | 'not_found' | 'already_reviewed' | 'already_paid' | 'exceeds'
+     */
+    public function confirmPaymentUpdate(int $updateId, int $freelancerId): array {
+        $this->db->beginTransaction();
+        try {
+            [$invoice, $update] = $this->lockUpdateForReview($updateId, $freelancerId);
+            if (!$invoice) {
+                $this->db->rollBack();
+                return ['not_found', 0];
+            }
+            $invoiceId = (int)$invoice['id'];
+            $amount    = Money::toCents($update['amount']);
+            $balance   = Money::toCents($invoice['total_amount']) - Money::toCents($invoice['paid_amount']);
+            $result = match (true) {
+                $update['status'] !== 'pending' => 'already_reviewed',
+                $balance <= 0                   => 'already_paid',
+                $amount > $balance              => 'exceeds',
+                default                         => 'ok',
+            };
+            if ($result !== 'ok') {
+                $this->db->rollBack();
+                return [$result, $invoiceId];
+            }
+
+            $notes = 'Reported by the client'
+                . ($update['sender_number'] ? ' from ' . $update['sender_number'] : '')
+                . ($update['note'] ? ': ' . $update['note'] : '.');
+            [$paymentId, $newPaid, $status] = $this->insertPayment($invoice, $amount, [
+                'payment_date'   => $update['payment_date'],
+                'payment_method' => $update['payment_method'],
+                'reference'      => $update['transaction_id'],
+                'notes'          => $notes,
+            ], $freelancerId);
+
+            $this->db->prepare(
+                "UPDATE payment_updates SET status = 'confirmed', reviewed_by = :uid, reviewed_at = NOW(), payment_id = :pay
+                 WHERE id = :id"
+            )->execute([':uid' => $freelancerId, ':pay' => $paymentId, ':id' => $updateId]);
+
+            $this->notifications->create((int)$update['submitted_by'], 'payment_update',
+                "Payment confirmed for {$invoice['invoice_number']}",
+                sprintf('Your %s payment of %s was confirmed. %s', $update['payment_method'], Money::format(Money::fromCents($amount)),
+                    $status === 'paid' ? 'The invoice is fully paid.'
+                        : 'Balance due: ' . Money::format(Money::fromCents(Money::toCents($invoice['total_amount']) - $newPaid)) . '.'),
+                'invoices/view?id=' . $invoiceId, 'invoice', $invoiceId);
+
+            $this->db->commit();
+            return ['ok', $invoiceId];
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * The freelancer rejects a report with a reason the client will see. Balances do not change.
+     * @return array{0: string, 1: int}  [result, invoiceId]; result 'ok' | 'not_found' | 'already_reviewed'
+     */
+    public function rejectPaymentUpdate(int $updateId, int $freelancerId, string $reason): array {
+        $this->db->beginTransaction();
+        try {
+            [$invoice, $update] = $this->lockUpdateForReview($updateId, $freelancerId);
+            if (!$invoice) {
+                $this->db->rollBack();
+                return ['not_found', 0];
+            }
+            $invoiceId = (int)$invoice['id'];
+            if ($update['status'] !== 'pending') {
+                $this->db->rollBack();
+                return ['already_reviewed', $invoiceId];
+            }
+
+            $this->db->prepare(
+                "UPDATE payment_updates SET status = 'rejected', review_note = :note, reviewed_by = :uid, reviewed_at = NOW()
+                 WHERE id = :id"
+            )->execute([':note' => $reason, ':uid' => $freelancerId, ':id' => $updateId]);
+
+            $this->notifications->create((int)$update['submitted_by'], 'payment_update',
+                "Payment not confirmed for {$invoice['invoice_number']}",
+                sprintf('Your %s payment of %s (TrxID %s) was not confirmed: %s',
+                    $update['payment_method'], Money::format((float)$update['amount']), $update['transaction_id'], $reason),
+                'invoices/view?id=' . $invoiceId . '#payment-updates', 'invoice', $invoiceId);
+
+            $this->db->commit();
+            return ['ok', $invoiceId];
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Lock the invoice (freelancer-owned) and then the report, in that order, like every invoice write.
+     * Call inside a transaction. Returns [invoice, update] or [null, null].
+     */
+    private function lockUpdateForReview(int $updateId, int $freelancerId): array {
+        $find = $this->db->prepare(
+            "SELECT pu.invoice_id FROM payment_updates pu
+             JOIN invoices i ON i.id = pu.invoice_id
+             JOIN projects p ON p.id = i.project_id
+             WHERE pu.id = :id AND p.user_id = :uid"
+        );
+        $find->execute([':id' => $updateId, ':uid' => $freelancerId]);
+        $invoiceId = (int)$find->fetchColumn();
+        $invoice   = $invoiceId ? $this->lockOwned($invoiceId, $freelancerId) : null;
+        if (!$invoice) {
+            return [null, null];
+        }
+        $stmt = $this->db->prepare("SELECT * FROM payment_updates WHERE id = :id AND invoice_id = :inv FOR UPDATE");
+        $stmt->execute([':id' => $updateId, ':inv' => $invoiceId]);
+        $update = $stmt->fetch();
+        return $update ? [$invoice, $update] : [null, null];
+    }
+
+    /**
+     * Insert a payment and update the invoice's paid amount and status.
+     * Call inside a transaction with $invoice locked (lockOwned row).
+     * @return array{0: int, 1: int, 2: string}  [paymentId, newPaidCents, status]
+     */
+    private function insertPayment(array $invoice, int $amountCents, array $data, int $userId): array {
+        $id = (int)$invoice['id'];
+        $this->db->prepare(
+            "INSERT INTO payments (invoice_id, amount, payment_date, payment_method, transaction_reference, notes, recorded_by)
+             VALUES (:id, :amount, :date, :method, :ref, :notes, :uid)"
+        )->execute([
+            ':id'     => $id,
+            ':amount' => Money::fromCents($amountCents),
+            ':date'   => $data['payment_date'],
+            ':method' => $data['payment_method'],
+            ':ref'    => $data['reference'] !== '' ? $data['reference'] : null,
+            ':notes'  => $data['notes'] !== '' ? $data['notes'] : null,
+            ':uid'    => $userId,
+        ]);
+        $paymentId = (int)$this->db->lastInsertId();
+
+        $total   = Money::toCents($invoice['total_amount']);
+        $newPaid = Money::toCents($invoice['paid_amount']) + $amountCents;
+        $status  = self::computeStatus($total, $newPaid, $invoice['due_date']);
+        $this->db->prepare("UPDATE invoices SET paid_amount = :paid, status = :status WHERE id = :id")
+            ->execute([':paid' => Money::fromCents($newPaid), ':status' => $status, ':id' => $id]);
+
+        return [$paymentId, $newPaid, $status];
     }
 
     /**
