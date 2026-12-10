@@ -32,6 +32,50 @@ View the live project here: [Syncora](syncora-client-project-management-crm-prod
 
 ---
 
+## User Guide
+
+### Getting started
+1. Open the [live site](https://syncora-client-project-management-crm-production.up.railway.app/) and choose your portal: **Freelancer** or **Client**.
+2. Register with email and password, or click **Continue with Google**.
+3. After login you land on the **Dashboard**. Use the sidebar to move between modules (on mobile, tap the menu icon).
+
+### For freelancers
+1. **Add a client:** go to **Clients → New Client**, then fill in the name, email and company.
+2. **Give the client a login:** open the client and click **Invite to Portal**. Send them the invite link. When they sign up through it, their account is linked to this client automatically.
+3. **Track leads:** in **Leads**, add possible clients and drag them across the Kanban board as talks progress. Click **Convert to Client** when they say yes.
+4. **Create a project:** in **Projects → New Project**, pick the client and set the budget, deadline and status.
+5. **Plan the work:** add **Milestones** (big phases) and **Tasks** (small jobs). Tick tasks done; project progress updates by itself.
+6. **Share files:** upload files to a project and choose whether each one is *internal* or *visible to the client*.
+7. **Bill the client:** in **Invoices → New Invoice**, add line items and tax. Then:
+   - Click **Send Reminder** to email the client.
+   - Use **Record Payment** when you are paid in cash or by bank.
+8. **Review client payment reports:** when a client reports a bKash, Nagad or Rocket payment, you get a notification and the invoice shows a banner. Check the TrxID in your wallet, then:
+   - **Confirm**: it becomes a real payment and the balance goes down.
+   - **Reject**: you must give a reason, and the client sees it.
+9. **Handle extra work (ScopeGuard):** when a client sends a change request, open it and fill in the cost and time impact. Click **Draft with AI** for a suggestion, then **Use this draft** and edit it before sending. The client then approves or rejects it.
+10. **Forms:** in **Forms**, build onboarding or feedback forms and share them with clients.
+11. **Reports:** see revenue, project and productivity reports; print or export them.
+
+### For clients
+1. Sign up through the **invite link** your freelancer sent, so your account is linked to your projects.
+2. **Follow your work:** see your projects, milestones, tasks and shared files. You can read them but not change them.
+3. **Ask for extra work:** in **ScopeGuard → New Change Request**, describe what you need. When the freelancer sends the estimate, **Approve** or **Reject** it.
+4. **Pay an invoice:** open the invoice, pay by bKash, Nagad or Rocket, then fill in **Report a Payment**:
+   - Choose the method and enter the amount, date and **TrxID**. **Full amount** fills in what is left.
+   - Optionally add the number you paid from, a receipt (image or PDF, up to 5 MB) and a note.
+   - Your report stays **pending** until the freelancer confirms it. You can **Withdraw** it while it is pending.
+5. **Forms:** fill in any forms your freelancer shares with you.
+6. **Notifications:** the bell icon tells you about new invoices, confirmed or rejected payments, and estimates.
+
+### For admins
+- **Admin → Users:** see all users, change their role, or suspend an account. A suspended user is logged out at once.
+
+### Your profile
+- **Profile:** change your name, photo and password.
+- **AI Assistant (MCP):** create a personal token so an AI assistant can draft forms for you (see [MCP Server](#mcp-server-mcpserverphp)). The token is shown once. After you copy it, it is hidden, so store it safely.
+
+---
+
 ## Software Architecture
 
 Syncora uses a **Layered Custom MVC + Front Controller** architecture built in PHP 8.1+ without external framework overhead. Every entry surface (web UI, JSON API, CLI jobs, and the MCP stdio server) shares the same domain models, validation helpers, and PDO database layer.
