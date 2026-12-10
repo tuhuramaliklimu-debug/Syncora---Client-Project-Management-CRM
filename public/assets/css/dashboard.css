@@ -54,8 +54,8 @@ body {
 /* ── Sidebar ────────────────────────────────────────────── */
 .app-sidebar {
     width: var(--sidebar-width);
-    background: var(--color-white);
-    border-right: 1px solid var(--color-border);
+    background: linear-gradient(180deg, #FFF7D6 0%, #FFF2B2 100%);
+    border-right: 1px solid #EDE0A8;
     display: flex;
     flex-direction: column;
     position: fixed;
@@ -72,7 +72,7 @@ body {
     align-items: center;
     gap: 0.65rem;
     text-decoration: none;
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid rgba(38, 52, 69, 0.08);
 }
 
 .brand-icon {
@@ -99,7 +99,7 @@ body {
     font-size: 0.68rem;
     font-weight: 600;
     padding: 2px 7px;
-    background: var(--color-yellow);
+    background: var(--color-white);
     color: var(--color-text);
     border-radius: 20px;
     margin-left: auto;
@@ -128,7 +128,7 @@ body {
     align-items: center;
     gap: 0.75rem;
     padding: 0.65rem 0.85rem;
-    color: var(--color-muted);
+    color: #4A5568;
     font-size: 0.9rem;
     font-weight: 500;
     text-decoration: none;
@@ -145,7 +145,7 @@ body {
 
 .nav-item-link:hover {
     color: var(--color-text);
-    background: #F1F5F9;
+    background: rgba(255, 255, 255, 0.65);
     transform: translateX(3px);
 }
 
@@ -162,11 +162,11 @@ body {
 
 .sidebar-footer {
     padding: 1rem 1.2rem;
-    border-top: 1px solid var(--color-border);
+    border-top: 1px solid rgba(38, 52, 69, 0.08);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #FAFCFE;
+    background: rgba(255, 255, 255, 0.45);
 }
 
 .user-snippet {
@@ -183,7 +183,8 @@ body {
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background: var(--color-yellow);
+    background: var(--color-white);
+    border: 1px solid rgba(38, 52, 69, 0.1);
     color: var(--color-text);
     font-weight: 700;
     font-size: 0.88rem;
@@ -237,13 +238,16 @@ body {
     display: flex;
     flex-direction: column;
     min-width: 0;
+    background:
+        linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.22)),
+        url('../images/app-bg.jpg') center center / cover no-repeat fixed;
 }
 
 /* ── Topbar ─────────────────────────────────────────────── */
 .app-topbar {
     height: 70px;
-    background: var(--color-white);
-    border-bottom: 1px solid var(--color-border);
+    background: linear-gradient(90deg, #FFF7D6 0%, #FFF2B2 100%);
+    border-bottom: 1px solid #EDE0A8;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -277,8 +281,8 @@ body {
     width: 100%;
     padding: 0.55rem 0.9rem 0.55rem 2.2rem;
     font-size: 0.88rem;
-    background: #F4F7FB;
-    border: 1px solid transparent;
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(38, 52, 69, 0.08);
     border-radius: var(--radius-md);
     color: var(--color-text);
     outline: none;
