@@ -19,3 +19,8 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+
+# Local development and deployment scripts
+node_modules/
+import_railway.php
+test_railway.php
