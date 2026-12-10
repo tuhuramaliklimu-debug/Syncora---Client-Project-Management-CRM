@@ -32,9 +32,71 @@ View the live project here: [Syncora](syncora-client-project-management-crm-prod
 
 ---
 
-## Architecture
+## Software Architecture
 
-Syncora follows a **Front Controller + Custom MVC** pattern designed for clarity, zero framework overhead, and strict role-based data isolation.
+Syncora uses a **Layered Custom MVC + Front Controller** architecture built in PHP 8.1+ without external framework overhead. Every entry surface (web UI, JSON API, CLI jobs, and the MCP stdio server) shares the same domain models, validation helpers, and PDO database layer.
+
+### High-Level System Architecture
+
+```mermaid
+flowchart TB
+    subgraph Clients["Clients & Consumers"]
+        Web["Web Browser (HTML/CSS/JS + Chart.js)"]
+        ApiClient["REST / Fetch Client (/api/*)"]
+        AiHost["AI Assistant (Claude / MCP Client)"]
+        Cron["CLI / Cron Jobs (cli/*.php)"]
+    end
+
+    subgraph Entry["Entrypoints"]
+        Front["public/index.php + routes/web.php"]
+        McpSrv["mcp/server.php (stdio JSON-RPC)"]
+        CliEntry["cli/make_admin.php & cli/send_reminders.php"]
+    end
+
+    subgraph App["Application & Service Layer"]
+        Ctrls["17 Controllers (Auth, Role & CSRF Guards)"]
+        Helpers["Helpers (Auth, GoogleAuth, FileUpload, FormSchema, AiEstimator, Money, Mailer, JsonResponder)"]
+    end
+
+    subgraph Data["Domain & Persistence Layer"]
+        Models["13 PDO Models (Role-Scoped SQL Queries)"]
+        DB[("MySQL / MariaDB (syncora)")]
+        Storage["Local Storage (storage/uploads, storage/logs)"]
+    end
+
+    subgraph External["External Integrations"]
+        Google["Google OAuth 2.0"]
+        Anthropic["Anthropic Claude API"]
+        Mail["SMTP / Mailer"]
+    end
+
+    Web --> Front
+    ApiClient --> Front
+    AiHost --> McpSrv
+    Cron --> CliEntry
+
+    Front --> Ctrls
+    McpSrv --> Models
+    CliEntry --> Models
+    Ctrls --> Helpers
+    Ctrls --> Models
+    Models --> DB
+    Helpers --> Storage
+    Helpers --> Google
+    Helpers --> Anthropic
+    Helpers --> Mail
+```
+
+### Architectural Layers
+
+| Layer | Responsibility | Key Files |
+|---|---|---|
+| **Front Controller & Routing** | Normalizes URI, loads `.env` & dependencies, starts session, dispatches static and `{id}` routes, returns JSON 404/405 for `/api/*` | `public/index.php`, `routes/web.php`, `public/.htaccess` |
+| **Controllers** | Enforce authentication (`Auth::check()`), CSRF tokens (`Auth::csrfCheck()`), and role permissions; coordinate models and views/JSON | `app/controllers/*Controller.php` |
+| **Helpers & Services** | Encapsulate cross-cutting concerns: session/CSRF (`Auth`), OAuth (`GoogleAuth`), uploads (`FileUpload`), schema validation (`FormSchema`), AI drafting (`AiEstimator`), currency (`Money`), email (`Mailer`), pagination (`PaginatedList`), JSON responses (`JsonResponder`) | `app/helpers/*.php` |
+| **Models (Data Access)** | Execute PDO prepared statements with ownership/portal scoping (`user_id` for freelancers, `client_user_id` for clients/customers) | `app/models/*.php` |
+| **Presentation** | Server-rendered PHP templates with shared layout partials (`sidebar.php`, `topbar.php`, `flash.php`) and modular CSS/JS | `app/views/*`, `public/assets/*` |
+| **MCP & CLI** | Expose Syncora capabilities outside HTTP using the exact same models and `FormSchema` rules | `mcp/server.php`, `cli/*.php` |
 
 ### Request Lifecycle
 
