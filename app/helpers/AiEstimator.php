@@ -19,6 +19,10 @@ class AiEstimator {
     // Server-side fallback if the main model declines a request (beta server-side-fallback-2026-07-01).
     private const FALLBACK_MODEL = 'claude-opus-4-8';
     public const GEMINI_MODEL = 'gemini-3.8-flash';
+    /** Tried in order when the model before is busy or does not answer. */
+    public const GEMINI_FALLBACKS = ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+
+    private string $geminiUsed = self::GEMINI_MODEL;
 
     public const VERDICTS = [
         'out_of_scope' => 'Out of scope — new work',
@@ -78,7 +82,7 @@ PROMPT;
         if (!is_array($data)) {
             throw new AiEstimatorException('The AI returned an unreadable draft. Please try again.');
         }
-        return ['model' => $gemini ? self::GEMINI_MODEL : self::MODEL] + self::normalize($data);
+        return ['model' => $gemini ? $this->geminiUsed : self::MODEL] + self::normalize($data);
     }
 
     public static function userMessage(array $request, array $context): string {
@@ -209,9 +213,12 @@ PROMPT;
         require_once self::autoloadPath();
 
         $base = getenv('GEMINI_BASE_URL') ?: 'https://generativelanguage.googleapis.com'; // override only for tests
-        $http = new \GuzzleHttp\Client(['timeout' => 90.0, 'http_errors' => false]);
+        $http = new \GuzzleHttp\Client(['timeout' => 40.0, 'http_errors' => false]); // 4 tries fit in the 180 s limit
+        $res = null;
+        $reason = '';
+        foreach (array_merge([self::GEMINI_MODEL], self::GEMINI_FALLBACKS) as $model) {
         try {
-            $res = $http->post($base . '/v1beta/models/' . self::GEMINI_MODEL . ':generateContent', [
+            $res = $http->post($base . '/v1beta/models/' . $model . ':generateContent', [
                 'query' => ['key' => (string)getenv('GEMINI_API_KEY')],
                 'json'  => [
                     'systemInstruction' => ['parts' => [['text' => $system]]],
@@ -225,7 +232,17 @@ PROMPT;
             ]);
         } catch (\GuzzleHttp\Exception\GuzzleException $e) {
             $reason = preg_replace('/key=[^&\s]+/', 'key=***', $e->getMessage()); // the URL in the message carries the key
-            error_log('AiEstimator Gemini connection error: ' . $reason);
+            error_log("AiEstimator Gemini connection error ($model): " . $reason);
+            $res = null;
+            continue;
+        }
+            $this->geminiUsed = $model;
+            if ($res->getStatusCode() !== 429 && $res->getStatusCode() < 500) {
+                break; // answered, or an error another model would repeat (bad key, bad request)
+            }
+            error_log("AiEstimator Gemini $model busy (" . $res->getStatusCode() . '), trying the next model');
+        }
+        if ($res === null) {
             throw new AiEstimatorException(str_contains($reason, 'cURL error 28')
                 ? 'The AI took too long to answer (it is very busy). Please try again in a minute.'
                 : 'Could not reach the AI service. Check the internet connection and try again.');
