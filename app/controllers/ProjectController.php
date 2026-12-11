@@ -152,6 +152,7 @@ class ProjectController {
             'status'      => $status,
             'progress'    => min(100.0, max(0.0, (float)$progress)),
         ]);
+        $this->model->notifyClientAdded($projectId, $clientId, $title);
 
         Auth::setFlash('success', "Project \"$title\" created successfully!");
         Auth::redirect('projects/view?id=' . $projectId);
@@ -353,6 +354,9 @@ class ProjectController {
             'status'      => $status,
             'progress'    => min(100.0, max(0.0, (float)$progress)),
         ], $userId, $role);
+        if ($clientId !== (int)$project['client_id']) {
+            $this->model->notifyClientAdded($id, $clientId, $title); // the project moved to a new client
+        }
 
         Auth::setFlash('success', "Project \"$title\" updated successfully.");
         Auth::redirect('projects/view?id=' . $id);

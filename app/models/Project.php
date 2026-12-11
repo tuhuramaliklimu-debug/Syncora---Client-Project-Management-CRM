@@ -463,6 +463,22 @@ class Project {
     ];
 
     /**
+     * Tell the client's portal login that a project was shared with them.
+     * Does nothing when the client has no linked login yet.
+     */
+    public function notifyClientAdded(int $projectId, int $clientId, string $title): void {
+        require_once __DIR__ . '/Notification.php';
+        $stmt = $this->db->prepare("SELECT client_user_id FROM clients WHERE id = :cid");
+        $stmt->execute([':cid' => $clientId]);
+        $clientUserId = (int)$stmt->fetchColumn();
+        if ($clientUserId > 0) {
+            (new Notification())->create($clientUserId, 'project_added', 'New project: ' . $title,
+                'You have been added to this project. You can now follow its progress, tasks, milestones and files.',
+                'projects/view?id=' . $projectId, 'project', $projectId);
+        }
+    }
+
+    /**
      * Post a progress update: log it, set the project's progress to the new %,
      * and notify the client's portal account. Caller must have checked access.
      */
