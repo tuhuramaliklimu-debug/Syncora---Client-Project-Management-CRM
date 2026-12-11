@@ -103,32 +103,19 @@ class Dashboard {
      * Client user metrics
      */
     public function getClientStats(int $userId): array {
-        $client = $this->db->prepare('SELECT id FROM clients WHERE client_user_id = ? LIMIT 1');
-        $client->execute([$userId]);
-        $clientId = $client->fetchColumn();
-
-        if (!$clientId) {
-            return [
-                'total_clients'          => 0,
-                'active_projects'        => 0,
-                'completed_projects'     => 0,
-                'pending_tasks'          => 0,
-                'overdue_tasks'          => 0,
-                'total_revenue'          => 0.0,
-                'outstanding_invoices'   => 0.0,
-                'pending_scope_requests' => 0,
-            ];
-        }
+        // A portal login can be linked to client records of several freelancers: count all of them.
+        $mine = '(SELECT id FROM clients WHERE client_user_id = ?)';
+        $p    = [$userId];
 
         return [
-            'total_clients'          => 1,
-            'active_projects'        => (int)$this->queryValue("SELECT COUNT(*) FROM projects WHERE client_id = ? AND status != 'completed'", [$clientId]),
-            'completed_projects'     => (int)$this->queryValue("SELECT COUNT(*) FROM projects WHERE client_id = ? AND status = 'completed'", [$clientId]),
-            'pending_tasks'          => (int)$this->queryValue("SELECT COUNT(t.id) FROM tasks t JOIN projects p ON t.project_id = p.id WHERE p.client_id = ? AND t.status != 'completed'", [$clientId]),
-            'overdue_tasks'          => (int)$this->queryValue("SELECT COUNT(t.id) FROM tasks t JOIN projects p ON t.project_id = p.id WHERE p.client_id = ? AND t.status != 'completed' AND t.due_date IS NOT NULL AND t.due_date < CURDATE()", [$clientId]),
-            'total_revenue'          => (float)$this->queryValue("SELECT COALESCE(SUM(paid_amount), 0) FROM invoices WHERE client_id = ?", [$clientId]),
-            'outstanding_invoices'   => (float)$this->queryValue("SELECT COALESCE(SUM(total_amount - paid_amount), 0) FROM invoices WHERE client_id = ? AND status != 'paid'", [$clientId]),
-            'pending_scope_requests' => (int)$this->queryValue("SELECT COUNT(*) FROM scope_requests WHERE requested_by = ? AND status = 'pending'", [$userId]),
+            'total_clients'          => (int)$this->queryValue("SELECT COUNT(*) FROM clients WHERE client_user_id = ?", $p),
+            'active_projects'        => (int)$this->queryValue("SELECT COUNT(*) FROM projects WHERE client_id IN $mine AND status != 'completed'", $p),
+            'completed_projects'     => (int)$this->queryValue("SELECT COUNT(*) FROM projects WHERE client_id IN $mine AND status = 'completed'", $p),
+            'pending_tasks'          => (int)$this->queryValue("SELECT COUNT(t.id) FROM tasks t JOIN projects p ON t.project_id = p.id WHERE p.client_id IN $mine AND t.status != 'completed'", $p),
+            'overdue_tasks'          => (int)$this->queryValue("SELECT COUNT(t.id) FROM tasks t JOIN projects p ON t.project_id = p.id WHERE p.client_id IN $mine AND t.status != 'completed' AND t.due_date IS NOT NULL AND t.due_date < CURDATE()", $p),
+            'total_revenue'          => (float)$this->queryValue("SELECT COALESCE(SUM(paid_amount), 0) FROM invoices WHERE client_id IN $mine", $p),
+            'outstanding_invoices'   => (float)$this->queryValue("SELECT COALESCE(SUM(total_amount - paid_amount), 0) FROM invoices WHERE client_id IN $mine AND status != 'paid'", $p),
+            'pending_scope_requests' => (int)$this->queryValue("SELECT COUNT(*) FROM scope_requests WHERE requested_by = ? AND status = 'pending'", $p),
         ];
     }
 
