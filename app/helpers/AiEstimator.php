@@ -224,8 +224,11 @@ PROMPT;
                 ],
             ]);
         } catch (\GuzzleHttp\Exception\GuzzleException $e) {
-            error_log('AiEstimator Gemini connection error'); // not $e->getMessage(): it contains the URL with the key
-            throw new AiEstimatorException('Could not reach the AI service. Check the internet connection and try again.');
+            $reason = preg_replace('/key=[^&\s]+/', 'key=***', $e->getMessage()); // the URL in the message carries the key
+            error_log('AiEstimator Gemini connection error: ' . $reason);
+            throw new AiEstimatorException(str_contains($reason, 'cURL error 28')
+                ? 'The AI took too long to answer (it is very busy). Please try again in a minute.'
+                : 'Could not reach the AI service. Check the internet connection and try again.');
         }
 
         $code = $res->getStatusCode();
