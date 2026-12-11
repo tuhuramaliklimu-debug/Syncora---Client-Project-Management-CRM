@@ -1,17 +1,22 @@
 <?php
-// app/helpers/Mailer.php — Minimal SMTP sender (no dependencies; uses PHP's OpenSSL).
+// app/helpers/Mailer.php — Minimal email sender (no dependencies).
 //
-// Configure in .env:
+// Option A, Brevo HTTPS API (use this on Railway: its Free/Hobby plans block SMTP ports):
+//   BREVO_API_KEY=<key from Brevo → SMTP & API → API Keys>
+//   MAIL_FROM=you@gmail.com (a sender verified in Brevo)  MAIL_FROM_NAME=Syncora
+// Option B, SMTP (works locally / on hosts that allow ports 465/587):
 //   MAIL_HOST=smtp.gmail.com  MAIL_PORT=587  MAIL_ENCRYPTION=tls   (tls = STARTTLS, ssl = port 465, none = local test server)
 //   MAIL_USERNAME=you@gmail.com  MAIL_PASSWORD=<16-char Gmail App Password>
 //   MAIL_FROM=you@gmail.com  MAIL_FROM_NAME=Syncora
-// shortcut: one plain-SMTP connection per email, sent inline; move to a queue if volume grows.
+// BREVO_API_KEY wins when both are set.
+// shortcut: one request per email, sent inline; move to a queue if volume grows.
 
 class Mailer {
     private const TIMEOUT = 10; // seconds; a dead mail server must not hang the request for long
 
     public static function isConfigured(): bool {
-        return (getenv('MAIL_HOST') ?: '') !== '' && (getenv('MAIL_FROM') ?: getenv('MAIL_USERNAME') ?: '') !== '';
+        $hasTransport = (getenv('BREVO_API_KEY') ?: '') !== '' || (getenv('MAIL_HOST') ?: '') !== '';
+        return $hasTransport && (getenv('MAIL_FROM') ?: getenv('MAIL_USERNAME') ?: '') !== '';
     }
 
     /**
@@ -20,6 +25,9 @@ class Mailer {
     public static function send(string $toEmail, string $toName, string $subject, string $text, string $html): bool {
         if (!self::isConfigured() || !filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
             return false;
+        }
+        if ((getenv('BREVO_API_KEY') ?: '') !== '') {
+            return self::sendBrevo($toEmail, $toName, $subject, $text, $html);
         }
         $host = getenv('MAIL_HOST');
         $enc  = strtolower(getenv('MAIL_ENCRYPTION') ?: 'tls');
@@ -85,6 +93,40 @@ class Mailer {
     }
 
     // ── Internals ─────────────────────────────────────────────────────────────
+
+    /** Brevo transactional email API over HTTPS (port 443, which Railway allows). */
+    private static function sendBrevo(string $toEmail, string $toName, string $subject, string $text, string $html): bool {
+        $from = getenv('MAIL_FROM') ?: getenv('MAIL_USERNAME');
+        $to   = ['email' => self::addr($toEmail)];
+        if (self::clean($toName) !== '') {
+            $to['name'] = self::clean($toName);
+        }
+        $payload = json_encode([
+            'sender'      => ['name' => self::clean(getenv('MAIL_FROM_NAME') ?: 'Syncora'), 'email' => self::addr($from)],
+            'to'          => [$to],
+            'subject'     => self::clean($subject),
+            'htmlContent' => $html,
+            'textContent' => $text,
+        ]);
+        $url = getenv('BREVO_API_URL') ?: 'https://api.brevo.com/v3/smtp/email'; // override only for tests
+        $ch  = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $payload,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => self::TIMEOUT,
+            CURLOPT_HTTPHEADER     => ['api-key: ' . getenv('BREVO_API_KEY'), 'Content-Type: application/json', 'Accept: application/json'],
+        ]);
+        $body = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        $err  = curl_error($ch);
+        curl_close($ch);
+        if ($code >= 200 && $code < 300) {
+            return true;
+        }
+        error_log('[Mailer] Brevo send failed: HTTP ' . $code . ' ' . ($err ?: substr((string)$body, 0, 300))); // never log the key
+        return false;
+    }
 
     private static function build(string $from, string $fromName, string $to, string $toName,
                                   string $subject, string $text, string $html): string {
