@@ -17,6 +17,16 @@ if (Auth::check() && class_exists('Notification')) {
 }
 $notifBase   = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
 $notifReturn = trim(substr(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '', strlen($notifBase)), '/');
+
+// Top bar search: searches the list of the section you are in (every list page reads ?search=); elsewhere, Projects.
+$searchTargets = ['clients' => 'clients', 'leads' => 'leads', 'projects' => 'projects', 'tasks' => 'tasks',
+    'milestones' => 'milestones', 'invoices' => 'invoices', 'scope-guard' => 'change requests',
+    'files' => 'files', 'admin' => 'users'];
+$searchSection = explode('/', $notifReturn)[0];
+$searchInSection = isset($searchTargets[$searchSection]);
+$searchPath  = $searchSection === 'admin' ? 'admin/users' : ($searchInSection ? $searchSection : 'projects');
+$searchLabel = $searchTargets[$searchSection] ?? 'projects';
+$searchValue = $searchInSection ? trim((string)($_GET['search'] ?? '')) : '';
 ?>
 <header class="app-topbar" data-csrf="<?= htmlspecialchars(Auth::csrfToken()) ?>"><?php /* read by Fetch calls to /api/* (X-CSRF-Token header) */ ?>
     <div class="topbar-left">
@@ -24,10 +34,11 @@ $notifReturn = trim(substr(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH
             <i class="bi bi-list"></i>
         </button>
 
-        <div class="search-bar">
-            <i class="bi bi-search"></i>
-            <input type="text" placeholder="Search projects, clients..." aria-label="Search">
-        </div>
+        <form class="search-bar" method="GET" action="<?= Auth::base($searchPath) ?>" role="search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" name="search" value="<?= htmlspecialchars($searchValue) ?>"
+                   placeholder="Search <?= $searchLabel ?>..." aria-label="Search <?= $searchLabel ?>" maxlength="100">
+        </form>
     </div>
 
     <div class="topbar-right">
