@@ -276,8 +276,7 @@ The live site runs on **[Railway](https://railway.app)** as two services in one 
    | `APP_URL` | The public Railway URL |
    | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | For "Continue with Google" |
    | `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` | For ScopeGuard "Draft with AI" (optional) |
-   | `BREVO_API_KEY`, `MAIL_FROM`, `MAIL_FROM_NAME` | For invite, reminder and notification emails (optional). Railway's Free and Hobby plans block SMTP, so email goes through Brevo's HTTPS API; `MAIL_FROM` must be a sender verified in Brevo |
-   | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION` | SMTP instead of Brevo, e.g. Gmail locally (optional) |
+   | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION`, `MAIL_FROM`, `MAIL_FROM_NAME` | For invoice reminder and invite emails (optional) |
 
 5. **Created the database tables.** I imported `database/syncora.sql`, then each file in `database/migrations/` in date order. I did this from my own computer through the MySQL service's **public TCP proxy** with a local helper script (kept out of Git and the Docker image because it holds the password).
 6. **Generated a public domain** (**Settings → Networking → Generate Domain**) and set `APP_URL` to it.
