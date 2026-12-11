@@ -50,7 +50,7 @@ $isActive = function (string $segment) use ($currentUri, $sidebarBase): string {
             <span>Dashboard</span>
         </a>
 
-        <?php if ($userRole !== 'client'): ?>
+        <?php if (!in_array($userRole, ['client', 'customer'], true)): ?>
         <a href="<?= Auth::base('clients') ?>" class="nav-item-link <?= $isActive('clients') ?>">
             <i class="bi bi-people"></i>
             <span>Clients</span>

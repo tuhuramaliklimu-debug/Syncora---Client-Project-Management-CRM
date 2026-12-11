@@ -20,7 +20,7 @@ class LeadController {
             Auth::redirect('login');
         }
 
-        if (Auth::role() === 'client') {
+        if (in_array(Auth::role(), ['client', 'customer'], true)) {
             Auth::setFlash('error', 'Client portal users cannot access the sales leads pipeline.');
             Auth::redirect('dashboard');
         }

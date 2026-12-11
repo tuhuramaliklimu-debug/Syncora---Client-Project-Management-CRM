@@ -90,7 +90,7 @@ $filterUrl = function(array $overrides = []) use ($currentStatus, $currentSource
                         </a>
                     </div>
 
-                    <?php if (Auth::role() !== 'client'): ?>
+                    <?php if (!in_array(Auth::role(), ['client', 'customer'], true)): ?>
                     <a href="<?= Auth::base('leads/create') ?>" class="btn-action-primary">
                         <i class="bi bi-plus-lg"></i>
                         <span>New Lead</span>

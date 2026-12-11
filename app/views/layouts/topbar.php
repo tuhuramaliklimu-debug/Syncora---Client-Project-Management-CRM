@@ -80,7 +80,7 @@ $notifReturn = trim(substr(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH
             <?= date('D, M j, Y') ?>
         </span>
 
-        <?php if ($role !== 'client'): ?>
+        <?php if (!in_array($role, ['client', 'customer'], true)): ?>
         <a href="<?= Auth::base('projects/create') ?>" class="btn-action-primary" title="New Project">
             <i class="bi bi-plus-lg"></i>
             <span class="topbar-cta-label">New Project</span>

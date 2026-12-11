@@ -21,7 +21,7 @@ class ClientController {
             Auth::redirect('login');
         }
 
-        if (Auth::role() === 'client') {
+        if (in_array(Auth::role(), ['client', 'customer'], true)) {
             Auth::setFlash('error', 'Client portal users cannot access the client directory.');
             Auth::redirect('dashboard');
         }

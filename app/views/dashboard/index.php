@@ -1,6 +1,7 @@
 <?php
 // app/views/dashboard/index.php — Role-specific CRM dashboard view
 $hasData = ($stats['total_clients'] > 0 || $stats['active_projects'] > 0 || $stats['completed_projects'] > 0);
+$isClient = in_array($role, ['client', 'customer'], true); // customer is a client-portal role too
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -32,7 +33,7 @@ $hasData = ($stats['total_clients'] > 0 || $stats['active_projects'] > 0 || $sta
                     <h1 class="welcome-title">Welcome back, <?= htmlspecialchars($userName) ?>!</h1>
                     <p class="welcome-desc">Here is your project overview, workload progress, and financial health.</p>
                 </div>
-                <?php if ($role !== 'client'): ?>
+                <?php if (!$isClient): ?>
                 <div class="welcome-actions">
                     <a href="<?= Auth::base('clients/create') ?>" class="btn-action-primary" style="background:#FFFFFF; color:var(--color-text); border:1px solid #E2E8F0; box-shadow:0 1px 3px rgba(0,0,0,0.05);">
                         <i class="bi bi-person-plus"></i>
@@ -51,7 +52,7 @@ $hasData = ($stats['total_clients'] > 0 || $stats['active_projects'] > 0 || $sta
                 <!-- Clients -->
                 <div class="stat-card">
                     <div class="stat-header">
-                        <span class="stat-title"><?= $role === 'client' ? 'Account Profile' : 'Total Clients' ?></span>
+                        <span class="stat-title"><?= $isClient ? 'Account Profile' : 'Total Clients' ?></span>
                         <div class="stat-icon accent-yellow"><i class="bi bi-people-fill"></i></div>
                     </div>
                     <div class="stat-value"><?= number_format($stats['total_clients']) ?></div>
@@ -89,7 +90,7 @@ $hasData = ($stats['total_clients'] > 0 || $stats['active_projects'] > 0 || $sta
                 <!-- Total Revenue -->
                 <div class="stat-card">
                     <div class="stat-header">
-                        <span class="stat-title"><?= $role === 'client' ? 'Total Paid' : 'Total Revenue' ?></span>
+                        <span class="stat-title"><?= $isClient ? 'Total Paid' : 'Total Revenue' ?></span>
                         <div class="stat-icon accent-cream"><i class="bi bi-wallet2"></i></div>
                     </div>
                     <div class="stat-value"><?= Money::format((float)$stats['total_revenue']) ?></div>
@@ -244,7 +245,7 @@ $hasData = ($stats['total_clients'] > 0 || $stats['active_projects'] > 0 || $sta
                             <i class="bi bi-folder-plus"></i>
                             <div class="empty-state-title">No projects recorded yet</div>
                             <p class="empty-state-desc">Create your first project to begin tracking milestones and deliverables.</p>
-                            <?php if ($role !== 'client'): ?>
+                            <?php if (!$isClient): ?>
                             <a href="<?= Auth::base('projects/create') ?>" class="btn-action-primary">Create Project</a>
                             <?php endif; ?>
                         </div>
@@ -388,7 +389,7 @@ if (revenueCanvas) {
         data: {
             labels: revenueData.labels,
             datasets: [{
-                label: 'Revenue ($)',
+                label: 'Revenue',
                 data: revenueData.values,
                 backgroundColor: '#7FABD6',
                 borderRadius: 6,

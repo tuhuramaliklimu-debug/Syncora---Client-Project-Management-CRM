@@ -91,7 +91,7 @@ $filterUrl = function(array $overrides = []) use ($currentStatus, $currentPriori
                         </a>
                     </div>
 
-                    <?php if (Auth::role() !== 'client'): ?>
+                    <?php if (!in_array(Auth::role(), ['client', 'customer'], true)): ?>
                     <a href="<?= Auth::base('tasks/create' . ($currentProject ? '?project_id=' . $currentProject : '')) ?>" class="btn-action-primary">
                         <i class="bi bi-plus-lg"></i>
                         <span>New Task</span>
@@ -305,7 +305,7 @@ $filterUrl = function(array $overrides = []) use ($currentStatus, $currentPriori
                                     ? 'No tasks match your current filter and search options.'
                                     : 'You have no tasks created yet. Create a task to track deliverables!' ?>
                             </p>
-                            <?php if (Auth::role() !== 'client'): ?>
+                            <?php if (!in_array(Auth::role(), ['client', 'customer'], true)): ?>
                             <a href="<?= Auth::base('tasks/create' . ($currentProject ? '?project_id=' . $currentProject : '')) ?>" class="btn-action-primary">
                                 <i class="bi bi-plus-lg"></i>
                                 <span>Add New Task</span>
@@ -383,7 +383,7 @@ $filterUrl = function(array $overrides = []) use ($currentStatus, $currentPriori
                                         <a href="<?= Auth::base('tasks/view?id=' . $task['id']) ?>" class="btn-icon-sm" title="View Details">
                                             <i class="bi bi-eye"></i>
                                         </a>
-                                        <?php if (Auth::role() !== 'client'): ?>
+                                        <?php if (!in_array(Auth::role(), ['client', 'customer'], true)): ?>
                                         <a href="<?= Auth::base('tasks/edit?id=' . $task['id']) ?>" class="btn-icon-sm" title="Edit Task">
                                             <i class="bi bi-pencil"></i>
                                         </a>

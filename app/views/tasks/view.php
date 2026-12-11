@@ -132,7 +132,7 @@ $flashError   = Auth::getFlash('error');
                     </form>
                     <?php endif; ?>
 
-                    <?php if (Auth::role() !== 'client'): ?>
+                    <?php if (!in_array(Auth::role(), ['client', 'customer'], true)): ?>
                     <a href="<?= Auth::base('tasks/edit?id=' . $task['id']) ?>" class="btn-secondary">
                         <i class="bi bi-pencil"></i> Edit
                     </a>
