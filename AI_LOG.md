@@ -847,21 +847,3 @@ Then:
 ### What I changed and why
 
 - I asked the AI to explain what it did in simple words, then pushed the fix.
-
----
-
-## Phase 41: Emails Through Brevo — Tried and Removed (2026-12-11)
-
-### Prompt I gave
-
-> Make the invite email go directly to the client's inbox.
-
-### What AI gave me
-
-- Explained that Railway's free plan blocks normal email sending (SMTP).
-- Added an option to send emails through Brevo's web API instead.
-
-### What I changed and why
-
-- Brevo's verification didn't reach me, so I couldn't use it. I asked to remove the Brevo change.
-- For now, if email isn't set up, the invite link shows on screen and I send it to the client myself.
